@@ -5,6 +5,7 @@ PDF、圖片 → 原位置換成注音字的網頁，可在瀏覽器修改，再
 
   python overlay.py 學習單.pdf                 # → 學習單_注音可修改.html、破音字報告
   python overlay.py 照片.jpg --font huninn
+  python overlay.py 照片_注音可修改.html         # 圖片轉成的網頁 → 存成和原圖相同格式、大小的圖片
   python overlay.py 破音字檢查/學習單_注音工作檔 --font box  # 改過工作檔裡的「文字.json」後，重新產生
 
 做法：把每頁原本的中文字去掉當底圖（圖片、表格、線條、英數都保留），再把注音字放回同一個位置。
@@ -204,6 +205,8 @@ def prepare(path, work, force_ocr):
         img.save(os.path.join(work, "原圖01.png"))
         segs, used = ocr_page(img, k), True
         keep(img, segs, img.width * k, img.height * k)
+        ext = os.path.splitext(path)[1].lower().lstrip(".")
+        pages[0]["圖片格式"] = {"jpeg": "jpg", "png": "png", "webp": "webp"}.get(ext, "jpg" if ext == "jpg" else "png")
     with open(os.path.join(work, "文字.json"), "w", encoding="utf-8") as f:
         json.dump(pages, f, ensure_ascii=False, indent=1)
     return used
@@ -224,6 +227,8 @@ btn('新增文字',()=>{mode(true);const pg=[...D.querySelectorAll('.pg')].find(
  const s=D.createElement('span');s.className='t';s.textContent='新文字';s.style.cssText='left:40pt;top:40pt;font-size:16pt';s.contentEditable='true';pg.append(s);pick(s);});
 btn('刪除這段',()=>{if(cur){cur.remove();cur=null;}});
 btn('列印／存成 PDF',()=>{mode(false);window.print();});
+const FMT=(D.querySelector('meta[name="zhuyin-image"]')||{}).content;
+if(FMT)btn('存成圖片（'+FMT.toUpperCase()+'）',picture,'存成和原圖一樣的格式和大小');
 btn('另存修改後的網頁',save);
 const tip=D.createElement('span');bar.append(tip);
 function say(t){tip.textContent=t;}
@@ -247,6 +252,14 @@ function menu(n,i,j,c,b){pop.innerHTML='';const now=j-i>c.length?n.data.codePoin
  pop.style.display='block';pop.style.left=Math.max(4,Math.min(innerWidth-pop.offsetWidth-8,b.left))+'px';pop.style.top=Math.min(innerHeight-pop.offsetHeight-8,b.bottom+6)+'px';}
 D.addEventListener('paste',e=>{if(on){e.preventDefault();D.execCommand('insertText',false,e.clipboardData.getData('text/plain').replace(/\s*\n\s*/g,' '));}});
 D.addEventListener('keydown',e=>{if(on&&e.key==='Enter')e.preventDefault();});
+async function picture(){mode(false);await D.fonts.ready;const pg=D.querySelector('.pg'),im=pg.querySelector('img'),c=D.createElement('canvas');
+ c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d'),o=pg.getBoundingClientRect(),k=c.width/o.width;
+ x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);x.textBaseline='alphabetic';
+ pg.querySelectorAll('.t').forEach(s=>{const y=getComputedStyle(s),b=s.getBoundingClientRect(),f=parseFloat(y.fontSize)*k;x.font=y.fontWeight+' '+f+'px '+y.fontFamily;x.fillStyle=y.color;
+  const m=x.measureText('一'),u=m.fontBoundingBoxAscent,d=m.fontBoundingBoxDescent,L=s.textContent.split('\n'),h=b.height*k/L.length;
+  L.forEach((t,i)=>x.fillText(t,(b.left-o.left)*k,(b.top-o.top)*k+h*i+(h-u-d)/2+u));});
+ const z=D.getElementById('zy-credit'),cr=z&&getComputedStyle(z,'::after').content;if(cr&&cr!=='none'&&cr!=='normal'){x.font=11*k+'px sans-serif';x.fillStyle='#777';x.textAlign='center';x.fillText(cr.replace(/^"|"$/g,''),c.width/2,c.height-8*k);}
+ const ty=FMT==='jpg'?'image/jpeg':'image/'+FMT;c.toBlob(b=>{const a=D.createElement('a');a.href=URL.createObjectURL(b);a.download=(D.title||'注音')+'.'+FMT;a.click();say('已下載圖片，大小和原圖一樣。');},ty,0.95);}
 function save(){mode(false);const c=D.documentElement.cloneNode(true);c.querySelectorAll('#zy-bar,#zy-pop').forEach(x=>x.remove());
  const a=D.createElement('a');a.href=URL.createObjectURL(new Blob(['<!doctype html>\n'+c.outerHTML],{type:'text/html'}));a.download=(D.title||'注音')+'_修改後.html';a.click();say('已下載修改後的網頁。');}
 })();
@@ -323,7 +336,7 @@ def build(work, out, key):
     css = PAGE_CSS.replace("%W", str(pages[0]["寬"])).replace("%H", str(pages[0]["高"]))
     title = os.path.splitext(os.path.basename(out))[0]
     src = (f'<!doctype html>\n<html lang="zh-Hant"><head><meta charset="utf-8"><title>{htmlmod.escape(title)}</title>\n'
-           f'<meta name="zhuyin-extra" content="common">\n<style>{css}</style></head><body>\n' + "\n".join(body) + f"\n<script>{js}</script>\n</body></html>")
+           f'<meta name="zhuyin-extra" content="common">\n' + (f'<meta name="zhuyin-image" content="{pages[0]["圖片格式"]}">\n' if pages[0].get("圖片格式") else "") + f'<style>{css}</style></head><body>\n' + "\n".join(body) + f"\n<script>{js}</script>\n</body></html>")
     zhuyin.build_html(src, out, key, toggle=False, only=".t,.t2")
     none = sorted({c for c in text if HAN.match(c) and c not in allr})
     if none:
@@ -332,14 +345,41 @@ def build(work, out, key):
         print(f"有 {small} 段因為注音字比較寬，字級縮小以放進原位置；可在網頁按「修改文字」調整大小。")
 
 
+def to_image(path):
+    """把（修改後的）網頁存成和原圖相同格式、相同大小的圖片。"""
+    import tempfile
+    import pypdfium2 as pdfium
+    from PIL import Image
+    src = zhuyin.read_text(path)
+    m = re.search(r'<meta name="zhuyin-image" content="(\w+)">', src)
+    if not m:
+        raise SystemExit("這個網頁不是由圖片轉成的，請用 zhuyin.py pdf 輸出 PDF。")
+    size = Image.open(io.BytesIO(base64.b64decode(re.search(r'src="data:image/jpeg;base64,([^"]+)"', src).group(1)))).size
+    with tempfile.TemporaryDirectory() as d:
+        h = re.search(r"@page\{size:[\d.]+pt ([\d.]+)pt", src).group(1)      # 字型來源註記移進圖片底部
+        with open(os.path.join(d, "a.html"), "w", encoding="utf-8") as f:
+            f.write(src.replace("</body>", f"<style>#zy-credit{{position:absolute;left:0;right:0;top:calc({h}pt - 36px)}}</style></body>"))
+        zhuyin.to_pdf(os.path.join(d, "a.html"), os.path.join(d, "a.pdf"), quiet=True)
+        pdf = pdfium.PdfDocument(os.path.join(d, "a.pdf"))
+        im = pdf[0].render(scale=size[0] / pdf[0].get_width()).to_pil().convert("RGB")
+        pdf.close()
+    out = os.path.splitext(path)[0] + "." + m.group(1)
+    if im.size != size:
+        im = im.resize(size, Image.LANCZOS)
+    im.save(out, quality=95)
+    print(f"完成：{out}（{size[0]}×{size[1]}）")
+
+
 def main():
     ap = argparse.ArgumentParser(description="PDF、圖片換成可修改的注音網頁")
-    ap.add_argument("input", help="PDF、圖片，或已產生的「…_注音工作檔」資料夾")
+    ap.add_argument("input", help="PDF、圖片、已產生的「…_注音工作檔」資料夾；給「…_注音可修改.html」則存成原圖格式的圖片")
     ap.add_argument("-o", "--output")
     ap.add_argument("--font", choices=zhuyin.FONTS.keys(), default="zihi", metavar="代號")
     ap.add_argument("--ocr", action="store_true", help="PDF 取出的文字是亂碼時，改用文字辨識")
     ap.add_argument("--pdf", action="store_true", help="同時輸出 PDF")
     a = ap.parse_args()
+    if a.input.lower().endswith((".html", ".htm")):
+        return to_image(a.input)
     if os.path.isdir(a.input):
         work = a.input.rstrip("/\\")
         base = re.sub("_注音工作檔$", "", work)

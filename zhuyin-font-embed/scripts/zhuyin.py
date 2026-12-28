@@ -1110,7 +1110,7 @@ def sync_pdf(html_path, want):
         to_pdf(html_path, pdfp)
 
 
-def to_pdf(inp, outp):
+def to_pdf(inp, outp, quiet=False):
     tmp = tempfile.mkdtemp()
     src = read_text(inp)
     src = strip_marked(src, MARK_BTN)
@@ -1124,7 +1124,8 @@ def to_pdf(inp, outp):
     cmd = [b, "--headless", "--disable-gpu", "--no-sandbox", "--no-pdf-header-footer",
            "--virtual-time-budget=8000", f"--print-to-pdf={os.path.abspath(outp)}", url]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
-    out(f"完成：{outp}")
+    if not quiet:
+        out(f"完成：{outp}")
 
 
 # ───────────────────────── 指令 ─────────────────────────
