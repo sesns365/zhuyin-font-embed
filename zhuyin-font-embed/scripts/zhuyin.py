@@ -424,6 +424,13 @@ def split_units(s):
         if ch == "&":
             m = re.match(r"&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);", s[i:])
             if m:
+                e = htmlmod.unescape(m.group(0))
+                if len(e) == 1 and ord(e) in VS_ALL and res:   # 選擇符寫成 &#xE01E1; 的形式
+                    res[-1][1] += m.group(0)
+                    if VS_BASE <= ord(e) < VS_BASE + 16:
+                        res[-1][2] = (ord(e) - VS_BASE) or -1
+                    i += len(m.group(0))
+                    continue
                 res.append([m.group(0), m.group(0), None])
                 i += len(m.group(0))
                 continue

@@ -2,6 +2,18 @@
 
 給 ChatGPT、Gemini 或不能執行 Python 的 Claude 使用。能執行程式時，請改用 `zhuyin-font-embed/SKILL.md` 與 `scripts/zhuyin.py`，效果較好（可離線、自動破音字詞庫、校對頁、Word）。
 
+## 先選功能
+
+- **A 加注音**（檔案還沒有注音）：照下面「你的任務」做。
+- **B 只改破音字**（檔案原本就有注音，老師說「修訂破音字」「改破音字」）：照這一節做，原檔格式必須完全不變。
+- 聽不出來就問：「要加注音，還是只改破音字？」
+
+### B 只改破音字
+
+1. 能執行 Python（ChatGPT 的資料分析、Gemini 的程式碼執行、Codex、Gemini CLI、Antigravity 等）：請老師上傳要改的檔案，以及 https://github.com/sesns365/zhuyin-font-embed/archive/refs/heads/main.zip （能連網就自己下載）。解壓後執行 `python zhuyin-font-embed/scripts/repair.py 檔案`，讀報告、逐句判斷，再用 `--set "id=讀音編號"` 補改。它只用 Python 內建功能，不必安裝套件或連網。支援 .docx、.pptx、.html。
+2. 不能執行 Python：只列出「哪一句的哪個字該改成什麼讀音」。**不要重寫或重新產生檔案**，因為一定會動到格式。
+3. 不管哪一種，都不要順手改錯字、換字型、調排版。
+
 ## 你的任務
 
 老師要求「加注音」「注音版」時，產生字旁直接帶注音的 HTML，並自己判斷破音字讀音。
