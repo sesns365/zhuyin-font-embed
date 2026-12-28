@@ -102,7 +102,7 @@ PDF、圖片做成的網頁上方有工具列：改字、點破音字換讀音�
 | HTML 網頁、學習單、互動遊戲 | 看得到 | 字型內嵌，可離線 |
 | PDF | 看得到 | 用 Edge／Chrome 列印，字型內嵌 |
 | Word（.docx） | Windows、Mac 版 Word 看得到 | 內嵌整套字型（約 10 MB）；Google 文件、手機 App 看不到內嵌字型 |
-| PowerPoint（.pptx） | 請先在播放的電腦開檔確認；看不到注音就安裝字型 | 動畫、圖片保留，字太寬自動縮小；整套字型已放進檔案，但 Windows PowerPoint 尚未實測；SmartArt、圖表、圖片裡的字不會加 |
+| PowerPoint（.pptx） | 請先在播放的電腦開檔確認；看不到注音就安裝字型 | 動畫、圖片保留，字太寬自動縮小；Windows PowerPoint 已實測可加注音；整套字型已放進檔案，但沒裝字型的電腦能不能顯示還沒確認；SmartArt、圖表、圖片裡的字不會加 |
 | 線上模式（`--online`） | 要有網路 | 檔案最小，從 Google Fonts 載入 |
 
 ## 安裝方式

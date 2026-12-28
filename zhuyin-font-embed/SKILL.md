@@ -218,7 +218,7 @@ python zhuyin.py pptx 簡報_注音.pptx --set "5=1"   # 依報告 id 修正（�
 - 步驟二同樣要做：讀報告、判斷、用 `--set` 修正，最後 `clean`。
 - PPT 預設不產生校對頁。把拿不準的字列在回覆裡（第幾張、哪一句、哪個字、目前讀音），老師回覆後用 `--set` 改。老師想自己點字換讀音時才加 `--proof`。
 - SmartArt、圖表、圖片裡的字和備忘稿不加注音，要告訴老師。
-- 整套字型會放進 .pptx，但**內嵌效果還沒有在 Windows PowerPoint 確認**。交付時請老師在播放的電腦先開檔看一次；看不到注音就要安裝字型（Google Fonts 搜尋 Bpmf Zihi Kai Std）。Google 簡報、手機版不支援。
+- 整套字型會放進 .pptx，老師已在 Windows PowerPoint 實測可加注音，但**沒裝字型的電腦能不能顯示還沒確認**。交付時請老師在播放的電腦先開檔看一次；看不到注音就要安裝字型（Google Fonts 搜尋 Bpmf Zihi Kai Std）。Google 簡報、手機版不支援。
 - .ppt 請先另存成 .pptx。
 
 ## 網頁裡用程式產生的文字（互動遊戲、動畫）
