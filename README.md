@@ -4,7 +4,7 @@
 > https://raw.githubusercontent.com/sesns365/zhuyin-font-embed/main/AI-INSTALL.md
 > 並依其中步驟在本次對話啟用本 skill。
 
-讓學習單、網頁、互動遊戲、Word、PowerPoint 都能「字旁直接帶注音」，**現成的 PDF、圖片（照片、掃描檔）也可以加注音**。字型會放進成品，沒裝注音字型的電腦也看得到（PowerPoint 請先在播放的電腦開檔確認）。破音字會自動判斷，老師不用一個一個提醒。
+讓學習單、網頁、互動遊戲、Word、PowerPoint 都能「字旁直接帶注音」，現成的 PDF、圖片（照片、掃描檔）也可以加注音。字型會放進成品，沒裝注音字型的電腦也看得到（PowerPoint 請先在播放的電腦開檔確認）。破音字會自動判斷，老師不用一個一個提醒。
 
 ![注音學習單](docs/screenshots/worksheet.png)
 
