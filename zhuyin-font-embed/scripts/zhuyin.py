@@ -758,7 +758,7 @@ body.onlyn .blk:not(.hasn){display:none}
 <div class="legend">點有虛線的字就能選讀音。<span style="background:#fff3b0">黃底</span>需要確認（<b id="cnt"></b> 個）
 <span style="background:#e3f4e7">綠底</span>已依詞語判斷 <span style="background:#cfe3ff">藍底</span>你改過的，沒底色的是常用預設讀音。<span id="tip">改完按「下載修正後網頁」，用下載的檔案取代原檔即可。</span>
 <label style="margin-left:8px"><input type="checkbox" onchange="document.body.classList.toggle('onlyn',this.checked)"> 只看需要確認的段落</label></div>
-<main id="m"></main><div id="pop"></div>
+<main id="m"><noscript><p>看不到內容時，請改用 Chrome 或 Edge 開啟這個檔案。</p></noscript></main><div id="pop"></div>
 <script>
 const D=%DATA%;const SRC="%SRC%";const VS=0xE01E0;
 const cur=D.items.map(x=>x[2]);const orig=cur.slice();const ok=new Set();
@@ -849,11 +849,14 @@ def build_html(src, out_path, key, font_file=None, toggle=True, fixes=None, auto
         f.write(final)
     base = os.path.splitext(out_path)[0]
     need = write_report(base, units, items, zf, script_hanzi)
-    proof_page(base, final, zf.family, b64, zf, py, items)
+    editable = '<meta name="zhuyin-extra"' in src      # PDF、圖片轉成的網頁本身就能點字換讀音，不必再有校對頁
+    if not editable:
+        proof_page(base, final, zf.family, b64, zf, py, items)
     if not quiet:
         out(f"完成：{out_path}（字型 {FONTS[key][1]}，" + (f"內嵌 {len(fontbytes)//1024} KB）" if b64 else "線上載入 Google Fonts，需要網路）"))
         out(f"破音字 {len(items)} 個，需 AI 判斷 {len(need)} 個 → {check_path(base, '_破音字報告.md')}")
-        out(f"校對頁：{check_path(base, '_破音字校對.html')}")
+        if not editable:
+            out(f"校對頁：{check_path(base, '_破音字校對.html')}")
     return items, need
 
 

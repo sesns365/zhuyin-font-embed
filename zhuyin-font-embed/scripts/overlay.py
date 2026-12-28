@@ -3,7 +3,7 @@
 """
 PDF、圖片 → 原位置換成注音字的網頁，可在瀏覽器修改，再列印或另存 PDF。
 
-  python overlay.py 學習單.pdf                 # → 學習單_注音可修改.html、破音字報告、校對頁
+  python overlay.py 學習單.pdf                 # → 學習單_注音可修改.html、破音字報告
   python overlay.py 照片.jpg --font huninn
   python overlay.py 破音字檢查/學習單_注音工作檔 --font box  # 改過工作檔裡的「文字.json」後，重新產生
 
