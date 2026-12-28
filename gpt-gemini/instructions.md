@@ -1,4 +1,4 @@
-# 內嵌注音字體小幫手（不能執行程式的 AI 版）
+# 注音字體小幫手（不能執行程式的 AI 版）
 
 給 ChatGPT、Gemini 或不能執行 Python 的 Claude 使用。能執行程式時，請改用 `zhuyin-font-embed/SKILL.md` 與 `scripts/zhuyin.py`，效果較好（可離線、自動破音字詞庫、校對頁、Word）。
 

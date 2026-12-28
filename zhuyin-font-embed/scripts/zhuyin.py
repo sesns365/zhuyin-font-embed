@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-內嵌注音字體小幫手 zhuyin-font-embed
+注音字體小幫手 zhuyin-font-embed
 
 把注音字型（字旁直接帶注音）內嵌進 HTML、PDF、Word，並自動處理破音字。
 
@@ -1017,7 +1017,7 @@ def parse_sets(sets):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="內嵌注音字體小幫手")
+    ap = argparse.ArgumentParser(description="注音字體小幫手")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def common(p, outp=True):

@@ -1,4 +1,4 @@
-# 內嵌注音字體小幫手（zhuyin-font-embed）
+# 注音字體小幫手（zhuyin-font-embed）
 
 > **給 AI 助理**：使用者貼上本網址並要求「安裝 skill」或「啟用」時，請先讀取
 > https://raw.githubusercontent.com/sesns365/zhuyin-font-embed/main/AI-INSTALL.md

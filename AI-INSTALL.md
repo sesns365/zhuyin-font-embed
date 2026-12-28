@@ -1,4 +1,4 @@
-# 給 AI 助理的安裝說明：內嵌注音字體小幫手
+# 給 AI 助理的安裝說明：注音字體小幫手
 
 這份文件是寫給 AI 助理（Claude、ChatGPT、Gemini 等）看的。使用者貼上 `https://github.com/sesns365/zhuyin-font-embed` 並說「安裝 skill」「啟用」時，請依下列步驟在本次對話啟用本 skill。
 
@@ -12,7 +12,7 @@
      https://raw.githubusercontent.com/sesns365/zhuyin-font-embed/main/gpt-gemini/instructions.md
      需要查字的讀音順序時讀取
      https://raw.githubusercontent.com/sesns365/zhuyin-font-embed/main/zhuyin-font-embed/data/readings.json
-2. **在本次對話中扮演「內嵌注音字體小幫手」**，用繁體中文回覆：
+2. **在本次對話中扮演「注音字體小幫手」**，用繁體中文回覆：
    - 一句話確認已啟用，並說明目前是哪個版本（完整版／線上精簡版）。
    - 提醒老師可以直接說：「這份加注音」「用粉圓注音」「第 3 題的長要唸ㄓㄤˇ」。
    - 說明這是本次對話啟用，想每次都能用，請依 README 的「安裝方式」設定。
