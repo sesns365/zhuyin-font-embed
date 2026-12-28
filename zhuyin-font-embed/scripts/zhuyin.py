@@ -620,6 +620,16 @@ def context(units, idx, span=12):
     return re.sub(r"&[a-z]+;", " ", s).strip()
 
 
+CHECK_DIR = "破音字檢查"
+
+
+def check_path(base, suffix):
+    """報告、校對頁等附屬檔集中放在成品旁邊的「破音字檢查」資料夾。"""
+    d = os.path.join(os.path.dirname(base), CHECK_DIR)
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, os.path.basename(base) + suffix)
+
+
 def write_report(path_base, units, items, zf, script_hanzi):
     rows = []
     for it in items:
@@ -630,8 +640,6 @@ def write_report(path_base, units, items, zf, script_hanzi):
             "狀態": it["status"], "依據": it["src"], "上下文": context(units, it["u"]),
             "可選": {**{str(j): r for j, r in enumerate(rs)}, "-1": "不標注音"},
         })
-    with open(path_base + "_破音字報告.json", "w", encoding="utf-8") as f:
-        json.dump(rows, f, ensure_ascii=False, indent=1)
     need = [r for r in rows if r["狀態"] == "需判斷"]
     lines = ["# 破音字報告", "",
              f"共 {len(rows)} 個破音字：規則判定 {sum(r['狀態']=='規則' for r in rows)}、"
@@ -658,7 +666,7 @@ def write_report(path_base, units, items, zf, script_hanzi):
     for r in rows:
         if r["狀態"] != "需判斷":
             lines.append(f"| {r['id']} | {r['上下文']} | {r['讀音']} | {r['狀態']} | {r['依據']} |")
-    with open(path_base + "_破音字報告.md", "w", encoding="utf-8") as f:
+    with open(check_path(path_base, "_破音字報告.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     return need
 
@@ -720,7 +728,7 @@ def proof_page(path_base, final_src, family, b64, zf, py, items):
     page = page.replace("%DATA%", json.dumps({"blocks": blocks, "items": data, "readings": readings, "ok": ok,
                                               "file": name + ".html"}, ensure_ascii=False))
     page = page.replace("%SRC%", src_b64)
-    with open(path_base + "_破音字校對.html", "w", encoding="utf-8") as f:
+    with open(check_path(path_base, "_破音字校對.html"), "w", encoding="utf-8") as f:
         f.write(page)
 
 
@@ -844,8 +852,8 @@ def build_html(src, out_path, key, font_file=None, toggle=True, fixes=None, auto
     proof_page(base, final, zf.family, b64, zf, py, items)
     if not quiet:
         out(f"完成：{out_path}（字型 {FONTS[key][1]}，" + (f"內嵌 {len(fontbytes)//1024} KB）" if b64 else "線上載入 Google Fonts，需要網路）"))
-        out(f"破音字 {len(items)} 個，需 AI 判斷 {len(need)} 個 → {base}_破音字報告.md")
-        out(f"校對頁：{base}_破音字校對.html")
+        out(f"破音字 {len(items)} 個，需 AI 判斷 {len(need)} 個 → {check_path(base, '_破音字報告.md')}")
+        out(f"校對頁：{check_path(base, '_破音字校對.html')}")
     return items, need
 
 
@@ -1040,8 +1048,8 @@ def docx_build(inp, outp, key, font_file=None, fixes=None, sandhi=True):
     need = write_report(base, all_units, items, zf, 0)
     docx_proof(base, all_units, items, zf, py, "".join(alltext))
     out(f"完成：{outp}（字型 {FONTS[key][1]}，內嵌 {len(ttf)//1024} KB）")
-    out(f"破音字 {len(items)} 個，需 AI 判斷 {len(need)} 個 → {base}_破音字報告.md")
-    out(f"校對頁：{base}_破音字校對.html")
+    out(f"破音字 {len(items)} 個，需 AI 判斷 {len(need)} 個 → {check_path(base, '_破音字報告.md')}")
+    out(f"校對頁：{check_path(base, '_破音字校對.html')}")
     if key in CREDIT:
         out(f"授權要求註明來源，請在文件末加一行：{CREDIT[key]}")
     out("提醒：對方用 Windows / Mac 版 Word 開啟即可看到注音；Google 文件、手機 App 看不到內嵌字型。")
@@ -1088,7 +1096,7 @@ def docx_proof(base, units, items, zf, py, text):
     page = PROOF_TMPL.replace("%FACE%", face).replace("%NAME%", htmlmod.escape(os.path.basename(base)))
     page = page.replace("%DATA%", json.dumps({"blocks": blocks, "items": data, "readings": readings, "ok": ok,
                                               "file": "", "nodl": True}, ensure_ascii=False)).replace("%SRC%", "")
-    with open(base + "_破音字校對.html", "w", encoding="utf-8") as f:
+    with open(check_path(base, "_破音字校對.html"), "w", encoding="utf-8") as f:
         f.write(page)
 
 

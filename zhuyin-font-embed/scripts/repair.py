@@ -544,7 +544,9 @@ def main():
         marked = (k, left)
     elif a.mark and not a.list:
         print("--mark 只支援 Word、PowerPoint；這個檔案請看報告。")
-    rep = os.path.splitext(out)[0] + "_報告.md"
+    d = os.path.join(os.path.dirname(out), "破音字檢查")      # 報告集中放在成品旁邊的資料夾
+    os.makedirs(d, exist_ok=True)
+    rep = os.path.join(d, os.path.splitext(os.path.basename(out))[0] + "_報告.md")
     n, need, bad = report(rep, os.path.basename(a.input), doc, items)
     if not a.list:
         if ext in (".docx", ".pptx"):

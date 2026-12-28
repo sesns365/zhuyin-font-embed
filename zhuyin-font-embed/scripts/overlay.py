@@ -5,7 +5,7 @@ PDF、圖片 → 原位置換成注音字的網頁，可在瀏覽器修改，再
 
   python overlay.py 學習單.pdf                 # → 學習單_注音可修改.html、破音字報告、校對頁
   python overlay.py 照片.jpg --font huninn
-  python overlay.py 學習單_注音工作檔 --font box  # 改過工作檔裡的「文字.json」後，重新產生
+  python overlay.py 破音字檢查/學習單_注音工作檔 --font box  # 改過工作檔裡的「文字.json」後，重新產生
 
 做法：把每頁原本的中文字去掉當底圖（圖片、表格、線條、英數都保留），再把注音字放回同一個位置。
 有文字層的 PDF 直接取字；掃描 PDF 和圖片用文字辨識（OCR），辨識結果一定要由 AI 或老師對過原圖。
@@ -343,11 +343,13 @@ def main():
     if os.path.isdir(a.input):
         work = a.input.rstrip("/\\")
         base = re.sub("_注音工作檔$", "", work)
+        if os.path.basename(os.path.dirname(os.path.abspath(work))) == zhuyin.CHECK_DIR:
+            base = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(work))), os.path.basename(base))
     else:
         base, ext = os.path.splitext(a.input)
         if ext.lower() != ".pdf" and ext.lower() not in IMG:
             raise SystemExit("只支援 PDF 和圖片。Word、PowerPoint、網頁請用 repair.py 或 zhuyin.py。")
-        work = base + "_注音工作檔"
+        work = zhuyin.check_path(os.path.splitext(a.output)[0] if a.output else base, "_注音工作檔")
         if prepare(a.input, work, a.ocr):
             print(f"文字是辨識出來的，請對照「{work}」裡的原圖檢查「文字.json」的 text，改好後執行：python overlay.py \"{work}\"")
     out = a.output or base + "_注音可修改.html"
