@@ -806,7 +806,7 @@ function msg(t){document.getElementById('msg').textContent=t;}
 function fixed(){const bin=atob(SRC);const u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
  let s=new TextDecoder().decode(u8);const idx=D.items.map((x,i)=>i).sort((a,b)=>D.items[b][0]-D.items[a][0]);
  idx.forEach(i=>{const [o,l]=D.items[i];if(cur[i]===orig[i])return;s=s.slice(0,o)+ch('',cur[i])+s.slice(o+l);});return s;}
-if(D.nodl){document.getElementById('dl').style.display='none';document.getElementById('tip').textContent='這是 Word 檔的校對頁：點字選好讀音後，按「複製修正碼給 AI」，把修正碼貼給 AI，就會產生修正後的 Word。';}
+if(D.nodl){document.getElementById('dl').style.display='none';document.getElementById('tip').textContent='這是 Word、PowerPoint 檔的校對頁：點字選好讀音後，按「複製修正碼給 AI」，把修正碼貼給 AI，就會產生修正後的檔案。';}
 document.getElementById('dl').onclick=()=>{const b=new Blob([fixed()],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=D.file;a.click();msg('已下載：'+D.file);};
 document.getElementById('cp').onclick=()=>{const t=[...m.querySelectorAll('.blk')].map(d=>d.textContent).join('\n');navigator.clipboard.writeText(t).then(()=>msg('已複製文字'));};
 document.getElementById('code').onclick=()=>{const c=D.items.map((x,i)=>cur[i]!==orig[i]?(i+1)+'='+cur[i]:null).filter(Boolean);
@@ -1199,6 +1199,8 @@ def main():
     p = sub.add_parser("pdf"); p.add_argument("input"); p.add_argument("-o", "--output")
     p = sub.add_parser("docx"); p.add_argument("input"); common(p)
     p.add_argument("--set", action="append", help="依報告 id 改讀音（重新從原始 Word 產生）")
+    p = sub.add_parser("pptx", help="PowerPoint 加注音"); p.add_argument("input"); common(p)
+    p.add_argument("--set", action="append", help="依報告 id 改讀音")
     p = sub.add_parser("readings"); p.add_argument("chars"); common(p, False)
     a = ap.parse_args()
 
@@ -1228,12 +1230,16 @@ def main():
         to_pdf(a.input, a.output or os.path.splitext(a.input)[0] + ".pdf")
         return
 
-    if a.cmd == "docx":
+    if a.cmd in ("docx", "pptx"):
         if a.set and not a.output and "_注音" in os.path.basename(a.input):
-            o = a.input   # 對已輸出的 Word 直接修正
+            o = a.input   # 對已輸出的檔案直接修正
         else:
-            o = a.output or os.path.splitext(a.input)[0] + "_注音.docx"
-        docx_build(a.input, o, a.font or "zihi", a.font_file, parse_sets(a.set), not a.no_sandhi)
+            o = a.output or os.path.splitext(a.input)[0] + "_注音." + a.cmd
+        if a.cmd == "pptx":
+            from pptx_zhuyin import build as run
+        else:
+            run = docx_build
+        run(a.input, o, a.font or "zihi", a.font_file, parse_sets(a.set), not a.no_sandhi)
         return
 
     if a.cmd == "text":

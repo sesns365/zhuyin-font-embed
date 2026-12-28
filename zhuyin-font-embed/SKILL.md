@@ -1,6 +1,6 @@
 ---
 name: zhuyin-font-embed
-description: 注音字體小幫手：把注音字型（字旁直接帶注音，預設字嗨注音標楷）內嵌進 HTML 網頁、學習單、互動遊戲、PDF、Word，沒裝字型的電腦也能顯示，並自動判斷破音字讀音（詞庫＋AI 讀句子）、產出校對頁；檔案原本就有注音時，可以只改破音字、完全維持原檔格式（Word、PowerPoint、網頁）；PDF、圖片可在原位置換成注音字，輸出可修改、可列印的網頁。只要使用者提到「加注音」「要有注音」「注音版」「字旁帶注音」「內嵌注音字體」「注音字型」「用字嗨注音／粉圓注音／芫荽注音／秋茄注音／源泉注音圓體」「看注音寫國字」「低年級看得懂的版本」「給識字困難的學生」「改破音字」「修訂破音字」「這個字讀音不對」「多音字」，或要做給低年級、特教學生用且需要注音的教材時，就使用此技能；其他 skill 做好的 HTML 或 Word 成品要加注音時也用它。
+description: 注音字體小幫手：把注音字型（字旁直接帶注音，預設字嗨注音標楷）內嵌進 HTML 網頁、學習單、互動遊戲、PDF、Word、PowerPoint，沒裝字型的電腦也能顯示，並自動判斷破音字讀音（詞庫＋AI 讀句子）、產出校對頁；檔案原本就有注音時，可以只改破音字、完全維持原檔格式（Word、PowerPoint、網頁）；PDF、圖片可在原位置換成注音字，輸出可修改、可列印的網頁。只要使用者提到「加注音」「要有注音」「注音版」「字旁帶注音」「內嵌注音字體」「注音字型」「用字嗨注音／粉圓注音／芫荽注音／秋茄注音／源泉注音圓體」「看注音寫國字」「低年級看得懂的版本」「給識字困難的學生」「改破音字」「修訂破音字」「這個字讀音不對」「多音字」，或要做給低年級、特教學生用且需要注音的教材時，就使用此技能；其他 skill 做好的 HTML、Word 或 PowerPoint 成品要加注音時也用它。
 ---
 
 # 注音字體小幫手
@@ -21,7 +21,7 @@ description: 注音字體小幫手：把注音字型（字旁直接帶注音，�
 
 - 說法不清楚（例如只說「處理注音」）時，先看檔案：沒有注音走 A，已經有注音走 B。
 - 檔案已經有注音，老師卻說「加注音」時，先問一句：「要重新加注音，還是只改破音字？」
-- 走 B 時絕對不要用 `zhuyin.py html` 或 `docx`，那會換掉原本的字型。
+- 走 B 時絕對不要用 `zhuyin.py html`、`docx` 或 `pptx`，那會換掉原本的字型。
 
 ## B 只改破音字（維持原檔格式）
 
@@ -128,6 +128,7 @@ pip install fonttools brotli lxml
 python zhuyin.py html 學習單.html --pdf      # → 學習單_注音.html ＋ 學習單_注音.pdf
 python zhuyin.py text 課文.txt --pdf         # → 課文_注音.html ＋ .pdf
 python zhuyin.py docx 學習單.docx            # → 學習單_注音.docx
+python zhuyin.py pptx 簡報.pptx              # → 簡報_注音.pptx
 python zhuyin.py html 學習單.html --font huninn -o 學習單_粉圓.html
 ```
 
@@ -151,6 +152,7 @@ python zhuyin.py html 學習單.html --font huninn -o 學習單_粉圓.html
 ```bash
 python zhuyin.py fix 學習單_注音.html --set "12,30,41=1 57=2 88=-1"   # 網頁（PDF 一起更新）
 python zhuyin.py docx 學習單_注音.docx --set "8=1 20=0"               # Word：直接修正已輸出的檔案
+python zhuyin.py pptx 簡報_注音.pptx --set "8=1"                      # PowerPoint：同上
 ```
 
 `fix` 會更新網頁、PDF、報告、校對頁；Word 會更新 .docx、報告、校對頁。改完再看一次報告確認。
@@ -196,6 +198,19 @@ python zhuyin.py docx 學習單_注音.docx --set "5=1" # 依報告 id 修正（
 - 老師在 Word 裡新打的字若不在內嵌範圍，會顯示成其他字型；請老師安裝字型（Google Fonts 搜尋 Bpmf Zihi Kai Std）或重跑一次。
 - Word 的步驟二同樣要做：讀報告、判斷、用 `--set` 修正。
 - 開啟時若出現「受保護的檢視」，要按「啟用編輯」，Word 才會載入內嵌字型。
+
+## PowerPoint
+
+```bash
+python zhuyin.py pptx 簡報.pptx                   # → 簡報_注音.pptx、報告、校對頁
+python zhuyin.py pptx 簡報_注音.pptx --set "5=1"   # 依報告 id 修正（直接改已輸出的檔案）
+```
+
+- 只改投影片的文字和字型，動畫、圖片、背景保留。放不下的文字會自動縮小，程式會列出縮得比較小的投影片，請老師看版面；字太多時建議分成兩張。**不要自己重做簡報。**
+- 步驟二同樣要做：讀報告、判斷、用 `--set` 修正，最後 `clean`。
+- SmartArt、圖表、圖片裡的字和備忘稿不加注音，要告訴老師。
+- 整套字型會放進 .pptx，但**內嵌效果還沒有在 Windows PowerPoint 確認**。交付時請老師在播放的電腦先開檔看一次；看不到注音就要安裝字型（Google Fonts 搜尋 Bpmf Zihi Kai Std）。Google 簡報、手機版不支援。
+- .ppt 請先另存成 .pptx。
 
 ## 網頁裡用程式產生的文字（互動遊戲、動畫）
 

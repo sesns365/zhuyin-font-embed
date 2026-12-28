@@ -4,7 +4,7 @@
 > https://raw.githubusercontent.com/sesns365/zhuyin-font-embed/main/AI-INSTALL.md
 > 並依其中步驟在本次對話啟用本 skill。
 
-讓學習單、網頁、互動遊戲、PDF、Word 都能「字旁直接帶注音」，而且**沒裝注音字型的電腦也看得到**。破音字會自動判斷，老師不用一個一個提醒。
+讓學習單、網頁、互動遊戲、PDF、Word、PowerPoint 都能「字旁直接帶注音」，而且**沒裝注音字型的電腦也看得到**。破音字會自動判斷，老師不用一個一個提醒。
 
 ![注音學習單](docs/screenshots/worksheet.png)
 
@@ -84,6 +84,7 @@ PDF、圖片做成的網頁上方有工具列：改字、點破音字換讀音�
 - 「這份 Word 原本就有注音，只幫我修訂破音字」
 - 「把這個 HTML 改成注音版」
 - 「這份 Word 加注音」
+- 「這份簡報加注音」
 - 「第 3 題的『長』要唸ㄓㄤˇ」（只改那個字）
 - 「這份改用粉圓注音」
 - 「標題不要注音」
@@ -101,6 +102,7 @@ PDF、圖片做成的網頁上方有工具列：改字、點破音字換讀音�
 | HTML 網頁、學習單、互動遊戲 | 看得到 | 字型內嵌，可離線 |
 | PDF | 看得到 | 用 Edge／Chrome 列印，字型內嵌 |
 | Word（.docx） | Windows、Mac 版 Word 看得到 | 內嵌整套字型（約 10 MB）；Google 文件、手機 App 看不到內嵌字型 |
+| PowerPoint（.pptx） | 請先在播放的電腦開檔確認；看不到注音就安裝字型 | 動畫、圖片保留，字太寬自動縮小；整套字型已放進檔案，但 Windows PowerPoint 尚未實測；SmartArt、圖表、圖片裡的字不會加 |
 | 線上模式（`--online`） | 要有網路 | 檔案最小，從 Google Fonts 載入 |
 
 ## 安裝方式
