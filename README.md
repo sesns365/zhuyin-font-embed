@@ -30,13 +30,33 @@
 
 ## 字型
 
-| 字型 | 指定方式 | 風格 |
-|---|---|---|
-| 字嗨注音標楷（預設） | 「用字嗨注音」 | 楷書，最接近課本 |
-| 粉圓注音 | 「用粉圓注音」 | 圓體，可愛好讀 |
-| 芫荽注音 | 「用芫荽注音」 | 手寫感，看清楚筆畫 |
+共 17 套，說字型名稱就能指定，例如「用秋茄注音」「用注音加框做看注音寫國字」。
 
-三套字型的破音字讀音編號相同，改好讀音後換字型不會跑掉。「一」「不」會依教育部規則自動標變調（一棵ㄧˋ、一個ㄧˊ、第一ㄧ；不要ㄅㄨˊ、不好ㄅㄨˋ），要一律標本調請說「一、不標本調」。
+![注音字型比較](docs/screenshots/fonts.png)
+
+| 字型 | 風格 | 授權 |
+|---|---|---|
+| 字嗨注音標楷（預設） | 楷書，教育部標準字形，最接近課本 | OFL 1.1 |
+| 澳聲通注音庫楷 | 楷書，教育部標準字形，收字最多（2.1 萬字） | 政府資料開放授權（註明來源） |
+| 澳聲通大注音庫楷 | 同上，注音特大，適合標題、投影；行高要再加大 | 政府資料開放授權（註明來源） |
+| 曉聲通秋茄注音 | 硬筆手寫，教育部標準筆形 | OFL 1.1 |
+| 曉聲通秋茄雙拼 | 右邊注音＋上方漢語拼音 | OFL 1.1 |
+| 芫荽注音 | 手寫感，教育部標準字形 | OFL 1.1 |
+| 粉圓注音 | 圓體，可愛好讀 | OFL 1.1 |
+| 源泉注音圓體 | 圓體 | OFL 1.1 |
+| 字嗨注音黑體 | 黑體，教育部標準字形 | OFL 1.1（保留名稱） |
+| 源石注音黑體 | 黑體，筆畫有粗細變化 | OFL 1.1 |
+| 源樣注音黑體 | 黑體 | OFL 1.1 |
+| 字嗨注音宋體 | 宋體，教育部標準字形 | OFL 1.1（保留名稱） |
+| 源樣注音明體 | 明體 | OFL 1.1 |
+| 源流注音明體 | 明體，筆畫較柔和 | OFL 1.1 |
+| 源雲注音明體 | 明體，有墨暈感 | OFL 1.1 |
+| 字嗨注音加框 | 只有空格和注音，做「看注音寫國字」 | OFL 1.1 |
+| 字嗨注音而已 | 只有注音、沒有國字 | OFL 1.1 |
+
+只收授權明文允許改作與內嵌的字型，逐套依據見 [references/fonts.md](zhuyin-font-embed/references/fonts.md)。
+
+17 套字型的破音字讀音編號相同，改好讀音後換字型不會跑掉。「一」「不」會依教育部規則自動標變調（一棵ㄧˋ、一個ㄧˊ、第一ㄧ；不要ㄅㄨˊ、不好ㄅㄨˋ），要一律標本調請說「一、不標本調」。
 
 其他可搭配的免費中文字型見 [references/fonts.md](zhuyin-font-embed/references/fonts.md)。
 
@@ -100,6 +120,6 @@ Windows 把資料夾複製到 `%USERPROFILE%\.claude\skills\`。第一次使用�
 ## 授權與致謝
 
 - 程式與補充詞庫：MIT License，特工365。
-- 注音字型（字嗨注音標楷、粉圓注音、芫荽注音）：[bpmfvs 專案](https://github.com/ButTaiwan/bpmfvs)，SIL Open Font License 1.1。本 repo 不含字型檔，執行時才從 Google Fonts 官方位置下載。
+- 注音字型：[bpmfvs 專案](https://github.com/ButTaiwan/bpmfvs)（But Ko）、[秋茄](https://github.com/jeffreyxuan/toneoz-font-tsuipita)（ToneOZ，改作自隨峰體），SIL Open Font License 1.1；[澳聲通庫楷](https://github.com/jeffreyxuan/toneoz-font-zhuyin)（ToneOZ），漢字來自[國家發展委員會全字庫](https://www.cns11643.gov.tw)，政府資料開放授權，成品頁尾會自動註明來源。本 repo 不含字型檔，執行時才從官方位置下載。
 - 破音字詞庫 `poyin_db.json`：取自 [bpmfvs](https://github.com/ButTaiwan/bpmfvs)（Copyright 2020 But Ko），Apache License 2.0，見 `zhuyin-font-embed/data/BPMFVS_NOTICE.txt`。
 - 注音 IVS 規格：bpmfvs 專案。感謝 But Ko 與 bpmfvs 專案讓注音字型可以在單一字型檔選擇破音字。

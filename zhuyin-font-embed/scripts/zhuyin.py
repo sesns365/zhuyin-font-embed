@@ -6,7 +6,7 @@
 把注音字型（字旁直接帶注音）內嵌進 HTML、PDF、Word，並自動處理破音字。
 
 指令：
-  python zhuyin.py html  輸入.html [-o 輸出.html] [--font zihi|huninn|iansui] [--no-toggle]
+  python zhuyin.py html  輸入.html [-o 輸出.html] [--font 代號] [--no-toggle]
   python zhuyin.py text  輸入.txt  [-o 輸出.html] [--title 標題]        # 純文字 → 注音網頁
   python zhuyin.py fix   已輸出.html --set 12=2 --set 30=1                # 依報告編號改讀音
   python zhuyin.py merge 已輸出.html 校對後文字.txt                       # bpmfvs / toneoz 修正後回填
@@ -16,7 +16,7 @@
   python zhuyin.py readings 長行和 [--font zihi]                            # 查某字有哪些讀音
 
 需要：pip install fonttools brotli lxml
-字型第一次使用時會自動從 Google Fonts 官方 GitHub 下載並快取。
+字型第一次使用時會自動從各字型的官方 GitHub 下載並快取；可用字型見 FONTS 或 --help。
 """
 import argparse
 import base64
@@ -40,16 +40,42 @@ logging.getLogger("fontTools").setLevel(logging.ERROR)
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "..", "data")
 
+GF = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
+BK = "https://github.com/ButTaiwan/bpmfvs/releases/download/v1.500/"
+TZ = "https://raw.githubusercontent.com/jeffreyxuan/toneoz-font-"
+CNS = "國家發展委員會 CNS11643 中文標準交換碼全字庫 https://www.cns11643.gov.tw"
+
+# 代號: (字型英文名, 中文名, 下載網址)；網址以 .zip 結尾者，「#」後面是壓縮檔內的檔名。
+# 只收授權明文允許改作與內嵌的字型，依據見 references/fonts.md。
 FONTS = {
-    "zihi":   ("Bpmf Zihi Kai Std", "字嗨注音標楷", "bpmfzihikaistd/BpmfZihiKaiStd-Regular.ttf"),
-    "huninn": ("Bpmf Huninn",       "粉圓注音",     "bpmfhuninn/BpmfHuninn-Regular.ttf"),
-    "iansui": ("Bpmf Iansui",       "芫荽注音",     "bpmfiansui/BpmfIansui-Regular.ttf"),
+    "zihi":       ("Bpmf Zihi Kai Std", "字嗨注音標楷", GF + "bpmfzihikaistd/BpmfZihiKaiStd-Regular.ttf"),
+    "huninn":     ("Bpmf Huninn", "粉圓注音", GF + "bpmfhuninn/BpmfHuninn-Regular.ttf"),
+    "iansui":     ("Bpmf Iansui", "芫荽注音", GF + "bpmfiansui/BpmfIansui-Regular.ttf"),
+    "zihi-sans":  ("Bpmf Zihi Sans Regular", "字嗨注音黑體", BK + "BpmfZihiSans.zip#BpmfZihiSans-Regular.ttf"),
+    "zihi-serif": ("Bpmf Zihi Serif Regular", "字嗨注音宋體", BK + "BpmfZihiSerif.zip#BpmfZihiSerif-Regular.ttf"),
+    "gensen":     ("Bpmf GenSen Rounded R", "源泉注音圓體", BK + "BpmfGenSenRounded.zip#BpmfGenSenRounded-R.ttf"),
+    "genseki":    ("Bpmf GenSeki Gothic R", "源石注音黑體", BK + "BpmfGenSekiGothic.zip#BpmfGenSekiGothic-R.ttf"),
+    "genyog":     ("Bpmf GenYo Gothic R", "源樣注音黑體", BK + "BpmfGenYoGothic.zip#BpmfGenYoGothic-R.ttf"),
+    "genyomin":   ("Bpmf GenYo Min R", "源樣注音明體", BK + "BpmfGenYoMin.zip#BpmfGenYoMin-R.ttf"),
+    "genryu":     ("Bpmf GenRyu Min R", "源流注音明體", BK + "BpmfGenRyuMin.zip#BpmfGenRyuMin-R.ttf"),
+    "genwan":     ("Bpmf GenWan Min R", "源雲注音明體", BK + "BpmfGenWanMin.zip#BpmfGenWanMin-R.ttf"),
+    "box":        ("Bpmf Zihi Box R", "字嗨注音加框", BK + "BpmfSpecial.zip#BpmfZihiBox-R.ttf"),
+    "only":       ("Bpmf Zihi Only R", "字嗨注音而已", BK + "BpmfSpecial.zip#BpmfZihiOnly-R.ttf"),
+    "toneoz":     ("ToneOZ-Zhuyin-Kai-Traditional", "澳聲通注音庫楷", TZ + "zhuyin/main/fonts/ToneOZ-Zhuyin-Kai-Traditional.ttf"),
+    "toneoz-big": ("ToneOZ-ZhuyinW-Kai-Traditional", "澳聲通大注音庫楷", TZ + "zhuyin/main/fonts/ToneOZ-ZhuyinW-Kai-Traditional.ttf"),
+    "tsuipita":   ("ToneOZ-Zhuyin-Tsuipita-TC", "曉聲通秋茄注音", TZ + "tsuipita/main/fonts/ttf/ToneOZ-Zhuyin-Tsuipita-TC.ttf"),
+    "tsuipita-pinyin": ("ToneOZ-YinPZ-Tsuipita-TC", "曉聲通秋茄雙拼（注音＋拼音）", TZ + "tsuipita/main/fonts/ttf/ToneOZ-YinPZ-Tsuipita-TC.ttf"),
 }
-FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
+# 授權保留了「字嗨／Zihi」名稱（OFL Reserved Font Name）：抽字後算修改版，不能沿用原名，改用這裡的名字。
+RENAME = {"Bpmf Zihi Sans Regular": "ZY Sans TC", "Bpmf Zihi Serif Regular": "ZY Serif TC"}
+# 授權要求公開使用時註明來源：成品頁尾自動加一行小字。
+CREDIT = {"toneoz": f"注音字型：澳聲通 ToneOZ；漢字字形來源：{CNS}",
+          "toneoz-big": f"注音字型：澳聲通 ToneOZ；漢字字形來源：{CNS}"}
 FALLBACK = "'TW-Kai','BiauKai','標楷體','DFKai-SB','Kaiti TC',serif"
 VS_BASE = 0xE01E0
 VS_ALL = set(range(0xE0100, 0xE01F0)) | set(range(0xFE00, 0xFE10))
 MARK_CSS = ("<!--zhuyin-font-embed:css-->", "<!--/zhuyin-font-embed:css-->")
+MARK_CREDIT = ("<!--zhuyin-font-embed:credit-->", "<!--/zhuyin-font-embed:credit-->")
 MARK_BTN = ("<!--zhuyin-font-embed:toggle-->", "<!--/zhuyin-font-embed:toggle-->")
 SKIP_TAGS = {"script", "style", "title", "textarea", "noscript", "svg", "math", "code", "pre"}
 BLOCK_TAGS = {"p", "div", "li", "ul", "ol", "br", "td", "th", "tr", "table", "h1", "h2", "h3", "h4",
@@ -74,13 +100,19 @@ def font_cache_dir():
 def font_path(key, font_file=None):
     if font_file:
         return font_file
-    name, zh, rel = FONTS[key]
-    p = os.path.join(font_cache_dir(), os.path.basename(rel))
+    name, zh, url = FONTS[key]
+    url, _, member = url.partition("#")
+    p = os.path.join(font_cache_dir(), member or os.path.basename(url))
     if not os.path.exists(p) or os.path.getsize(p) < 100000:
-        out(f"第一次使用「{zh}」，下載字型中（約 5～17 MB）…")
+        out(f"第一次使用「{zh}」，下載字型中（約 1～43 MB）…")
         tmp = p + ".part"
-        with urllib.request.urlopen(FONT_URL + rel, timeout=300) as r, open(tmp, "wb") as f:
+        with urllib.request.urlopen(url, timeout=600) as r, open(tmp, "wb") as f:
             shutil.copyfileobj(r, f)
+        if member:
+            with zipfile.ZipFile(tmp) as z:
+                data = z.read(member)
+            with open(tmp, "wb") as f:
+                f.write(data)
         os.replace(tmp, p)
     return p
 
@@ -92,6 +124,43 @@ _BPMF = {"b": "ㄅ", "p": "ㄆ", "m": "ㄇ", "f": "ㄈ", "d": "ㄉ", "t": "ㄊ",
          "eng": "ㄥ", "er": "ㄦ"}
 _ORDER = "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ"
 _TONE = {"tone2": "ˊ", "tone3": "ˇ", "tone4": "ˋ"}
+
+# 部分字型的注音零件以拼音命名（例如 z_zhang3），要換成注音文字。
+_INIT = dict(zip("b p m f d t n l g k h j q x zh ch sh r z c s".split(), "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙ"))
+_FINAL = {"a": "ㄚ", "o": "ㄛ", "e": "ㄜ", "eh": "ㄝ", "ai": "ㄞ", "ei": "ㄟ", "ao": "ㄠ", "ou": "ㄡ", "an": "ㄢ",
+          "en": "ㄣ", "ang": "ㄤ", "eng": "ㄥ", "er": "ㄦ", "i": "ㄧ", "ia": "ㄧㄚ", "io": "ㄧㄛ", "ie": "ㄧㄝ",
+          "iai": "ㄧㄞ", "iao": "ㄧㄠ", "iu": "ㄧㄡ", "ian": "ㄧㄢ", "in": "ㄧㄣ", "iang": "ㄧㄤ", "ing": "ㄧㄥ",
+          "u": "ㄨ", "ua": "ㄨㄚ", "uo": "ㄨㄛ", "uai": "ㄨㄞ", "ui": "ㄨㄟ", "uan": "ㄨㄢ", "un": "ㄨㄣ",
+          "uang": "ㄨㄤ", "ong": "ㄨㄥ", "v": "ㄩ", "ve": "ㄩㄝ", "van": "ㄩㄢ", "vn": "ㄩㄣ", "iong": "ㄩㄥ"}
+_ZERO = {"yi": "i", "ya": "ia", "yo": "io", "ye": "ie", "yai": "iai", "yao": "iao", "you": "iu", "yan": "ian",
+         "yin": "in", "yang": "iang", "ying": "ing", "yong": "iong", "yu": "v", "yue": "ve", "yuan": "van",
+         "yun": "vn", "wu": "u", "wa": "ua", "wo": "uo", "wai": "uai", "wei": "ui", "wan": "uan", "wen": "un",
+         "wang": "uang", "weng": "ong"}
+
+
+def pinyin_to_bpmf(name):
+    m = re.fullmatch(r"z_([A-Za-z]+)([1-5])(?:\.vert)?", name)
+    if not m:
+        return ""
+    s, tone = m.group(1).lower(), m.group(2)
+    if s in _ZERO:
+        b = _FINAL[_ZERO[s]]
+    elif s in _FINAL:
+        b = _FINAL[s]
+    else:
+        i = re.match(r"zh|ch|sh|[bpmfdtnlgkhjqxrzcs]", s)
+        if not i:
+            return ""
+        i = i.group(0)
+        f = s[len(i):]
+        if i in "jqx" and f.startswith("u"):
+            f = "v" + f[1:]
+        if f == "i" and i in ("zh", "ch", "sh", "r", "z", "c", "s"):
+            f = ""
+        if f and f not in _FINAL:
+            return ""
+        b = _INIT[i] + _FINAL.get(f, "")
+    return "˙" + b if tone == "5" else b + {"1": "", "2": "ˊ", "3": "ˇ", "4": "ˋ"}[tone]
 
 
 class ZhuyinFont:
@@ -109,6 +178,7 @@ class ZhuyinFont:
                 for cp, g in lst:
                     self.uvs[(cp, sel)] = g or self.cmap.get(cp)
         self.family = self.tt["name"].getDebugName(1)
+        self.css_family = RENAME.get(self.family, self.family)
         self._cache = {}
 
     def count(self, ch):
@@ -136,6 +206,7 @@ class ZhuyinFont:
                 sym.sort(key=_ORDER.index)
                 tone = "".join(_TONE[n] for n in names if n in _TONE)
                 r = ("˙" if "tone5" in names else "") + "".join(sym) + tone
+                r = r or next(filter(None, map(pinyin_to_bpmf, names)), "")
         self._cache[key] = r
         return r
 
@@ -162,6 +233,18 @@ def subset_font(path, text, flavor=None, for_word=False):
         # Word 只接受保留原本字形編號的抽字字型（同 Word 自己內嵌時的做法）
         opt.retain_gids = True
     f = TTFont(path)
+    if "GSUB" in f:
+        try:
+            f["GSUB"]
+        except AssertionError:   # 澳聲通庫楷的 GSUB 表格式有誤；讀音靠 IVS 選擇，拿掉不影響橫排顯示
+            del f["GSUB"]
+    new = RENAME.get(f["name"].getDebugName(1))
+    if new:
+        for r in list(f["name"].names):
+            if r.nameID in (1, 3, 4, 6, 16, 17, 18, 21, 22, 25):
+                f["name"].removeNames(r.nameID, r.platformID, r.platEncID, r.langID)
+        for nid, v in ((1, new), (2, "Regular"), (3, new + " subset"), (4, new), (6, new.replace(" ", ""))):
+            f["name"].setName(v, nid, 3, 1, 0x409)
     s = subset.Subsetter(opt)
     s.populate(unicodes=cps)
     s.subset(f)
@@ -259,6 +342,10 @@ class Poyin:
                 if pc == "*" and t.get("vs") is None and not t.get("lock"):
                     t["vs"] = j
                     t["src"] = f"{src}「{want}」"
+        if self.zf:
+            for u in units:   # 少數字型缺罕用讀音：退回第一個讀音，避免標不出來
+                if len(u["c"]) == 1 and (u.get("vs") or 0) > 0 and u["vs"] >= self.zf.count(u["c"]):
+                    u["vs"], u["src"] = 0, "字型沒有此讀音，改標第一個讀音"
         if self.sandhi and self.zf:
             self.apply_sandhi(units)
 
@@ -446,6 +533,13 @@ TOGGLE = f"""{MARK_BTN[0]}
 <button id="zy-toggle" type="button" class="no-bpmf" onclick="var h=document.documentElement;h.classList.toggle('zy-off');this.textContent=h.classList.contains('zy-off')?'注音：關':'注音：開';">注音：開</button>
 {MARK_BTN[1]}
 """
+
+
+def credit_block(key):
+    # 文字放在 CSS 裡，才不會被當成內文加注音、列入破音字
+    return (f'{MARK_CREDIT[0]}\n<style>#zy-credit::after{{content:"{CREDIT[key]}";display:block;margin:12px;'
+            f'text-align:center;font:12px/1.5 sans-serif;color:#666}}</style><div id="zy-credit" class="no-bpmf"></div>\n'
+            f'{MARK_CREDIT[1]}\n')
 
 
 def inject(src, block, where):
@@ -681,13 +775,16 @@ def build_html(src, out_path, key, font_file=None, toggle=True, fixes=None, auto
     py = Poyin(sandhi, zf)
     if online is None:
         online = '<meta name="zhuyin-online" content="1">' in src
+    if online and not FONTS[key][2].startswith(GF):
+        out(f"「{FONTS[key][1]}」不在 Google Fonts，改為內嵌。")
+        online = False
     if only is None:
         mo = re.search(r'<meta name="zhuyin-only" content="([^"]*)">', src)
         only = htmlmod.unescape(mo.group(1)) if mo and mo.group(1) else None
     m = re.search(r'<meta name="zhuyin-lock" content="([\d,]*)">', src)
     locked = {int(x) for x in m.group(1).split(",") if x} if m else set()
     locked |= set(extra_lock or ())
-    src = strip_marked(strip_marked(src, MARK_CSS), MARK_BTN)
+    src = strip_marked(strip_marked(strip_marked(src, MARK_CSS), MARK_BTN), MARK_CREDIT)
     toks, units, script_hanzi = scan_html(src)
     text_units = [u for u in units if u.get("tok") is not None]
     for n in locked:
@@ -717,7 +814,9 @@ def build_html(src, out_path, key, font_file=None, toggle=True, fixes=None, auto
         fontbytes = subset_font(zf.path, body, "woff2")
         b64 = base64.b64encode(fontbytes).decode()
     lock = [str(n) for n, u in enumerate(text_units) if u.get("lock") and not u.get("vs")]
-    final = inject(body, css_block(zf.family, b64, key, ",".join(lock), only), "head")
+    final = inject(body, css_block(zf.css_family, b64, key, ",".join(lock), only), "head")
+    if key in CREDIT:
+        final = inject(final, credit_block(key), "body")
     if toggle:
         final = inject(final, TOGGLE, "body")
     with open(out_path, "w", encoding="utf-8", newline="") as f:
@@ -744,7 +843,7 @@ def read_text(p):
 
 
 def detect_key(src, default="zihi"):
-    m = re.search(r'<meta name="zhuyin-font" content="(\w+)">', src)
+    m = re.search(r'<meta name="zhuyin-font" content="([\w-]+)">', src)
     return m.group(1) if m else default
 
 
@@ -925,6 +1024,8 @@ def docx_build(inp, outp, key, font_file=None, fixes=None, sandhi=True):
     out(f"完成：{outp}（字型 {FONTS[key][1]}，內嵌 {len(ttf)//1024} KB）")
     out(f"破音字 {len(items)} 個，需 AI 判斷 {len(need)} 個 → {base}_破音字報告.md")
     out(f"校對頁：{base}_破音字校對.html")
+    if key in CREDIT:
+        out(f"授權要求註明來源，請在文件末加一行：{CREDIT[key]}")
     out("提醒：對方用 Windows / Mac 版 Word 開啟即可看到注音；Google 文件、手機 App 看不到內嵌字型。")
 
 
@@ -1023,7 +1124,7 @@ def main():
     def common(p, outp=True):
         if outp:
             p.add_argument("-o", "--output")
-        p.add_argument("--font", choices=FONTS.keys(), help="zihi 字嗨注音標楷（預設）、huninn 粉圓注音、iansui 芫荽注音")
+        p.add_argument("--font", choices=FONTS.keys(), metavar="代號", help="、".join(f"{k} {v[1]}" for k, v in FONTS.items()) + "（預設 zihi）")
         p.add_argument("--font-file", help="改用本機字型檔（離線時）")
         p.add_argument("--no-sandhi", action="store_true", help="「一」「不」一律標本調（預設依教育部規則標變調）")
         p.add_argument("--sandhi", action="store_true", help=argparse.SUPPRESS)  # 舊參數，現在是預設
@@ -1032,6 +1133,7 @@ def main():
     p.add_argument("--no-toggle", action="store_true", help="不加「注音開／關」按鈕")
     p.add_argument("--no-auto", action="store_true", help="不自動判斷破音字")
     p.add_argument("--online", action="store_true", help="不內嵌，改從 Google Fonts 線上載入（檔案小，但要有網路）")
+    p.add_argument("--pdf", action="store_true", help="同時輸出 PDF（之後 fix 會自動更新 PDF）")
     p.add_argument("--only", help="只讓這些區塊顯示注音（CSS 選擇器，例如 \".passage, .question\"）；預設整頁")
     p = sub.add_parser("text"); p.add_argument("input"); common(p); p.add_argument("--title")
     p.add_argument("--online", action="store_true", help="不內嵌，改從 Google Fonts 線上載入")
@@ -1056,7 +1158,7 @@ def main():
 
     if a.cmd == "export":
         src = read_text(a.input)
-        toks, units, _ = scan_html(strip_marked(strip_marked(src, MARK_CSS), MARK_BTN))
+        toks, units, _ = scan_html(strip_marked(strip_marked(strip_marked(src, MARK_CSS), MARK_BTN), MARK_CREDIT))
         t = "".join(htmlmod.unescape(u["raw"]) if u.get("tok") is not None else "\n" for u in units)
         t = re.sub(r"[ \t]*\n[\s]*", "\n", t).strip() + "\n"
         o = a.output or os.path.splitext(a.input)[0] + "_文字.txt"
@@ -1103,7 +1205,7 @@ def main():
         sync_pdf(o, False)
     elif a.cmd == "merge":
         key = a.font or detect_key(src)
-        src0 = strip_marked(strip_marked(src, MARK_CSS), MARK_BTN)
+        src0 = strip_marked(strip_marked(strip_marked(src, MARK_CSS), MARK_BTN), MARK_CREDIT)
         toks, units, _ = scan_html(src0)
         Poyin(not a.no_sandhi, ZhuyinFont(font_path(key, a.font_file))).auto(units)
         pasted = split_units(read_text(a.textfile))
