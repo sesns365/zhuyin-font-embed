@@ -126,15 +126,19 @@ def ocr_page(img, k):
         patch = px[y0:y1 + 1, x0:x1 + 1].reshape(-1, 3)
         if not len(patch):
             continue
-        edge = np.concatenate([px[y0, x0:x1 + 1], px[min(y1, len(px) - 1), x0:x1 + 1]])
-        bgc = np.median(edge, axis=0)
+        # 背景色取整塊最常見的顏色（取邊緣會誤取到表格框線）
+        q = (patch // 16 * [256, 16, 1]).sum(1)
+        bgc = np.median(patch[q == np.bincount(q).argmax()], axis=0)
         far = np.abs(patch - bgc).sum(1)
         ink = np.median(patch[far >= max(60, np.percentile(far, 97))], axis=0) if (far > 60).any() else np.zeros(3)
         # 蓋掉字，但保留貫穿整塊的長線（表格框線、底線）
         dark = np.abs(px[y0:y1 + 1, x0:x1 + 1] - bgc).sum(2) > 60
         keep = np.zeros_like(dark)
-        keep[dark.mean(1) > 0.85, :] = True
-        keep[:, dark.mean(0) > 0.85] = True
+        pad = max(3, dark.shape[0] // 5)      # 線要延伸到字的外面才算框線，避免留下筆畫
+        wide = np.abs(px[y0:y1 + 1, max(0, x0 - pad):x1 + 1 + pad] - bgc).sum(2) > 60
+        keep[(wide.mean(1) > 0.9) | ((dark.mean(1) > 0.85) & (dark.shape[1] > 2.5 * dark.shape[0])), :] = True
+        tall = np.abs(px[max(0, y0 - pad):y1 + 1 + pad, x0:x1 + 1] - bgc).sum(2) > 60
+        keep[:, tall.mean(0) > 0.9] = True
         fill = Image.new("RGB", (dark.shape[1], dark.shape[0]), tuple(int(v) for v in bgc))
         img.paste(fill, (x0, y0), Image.fromarray(((~keep) * 255).astype("uint8")))
         h = y1 - y0
