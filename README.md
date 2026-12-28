@@ -12,9 +12,11 @@
 
 | 平台 | 支援 | 說明 |
 |---|---|---|
-| Claude | ✓ 可以用 | Claude Code 功能完整（內嵌字型、破音字校對頁、Word） |
-| ChatGPT | ✓ 可以用 | 簡化版：線上載入注音字型，無內嵌、校對頁與 Word |
-| Gemini | ✓ 可以用 | 同 ChatGPT |
+| Claude | ✓ 可以用 | Claude Code 三種功能都有 |
+| ChatGPT | ✓ 可以用 | Codex 三種功能都有；網頁版對話若不能執行程式，為簡化版 |
+| Gemini | ✓ 可以用 | Antigravity 三種功能都有；網頁版對話若不能執行程式，為簡化版 |
+
+簡化版：線上載入注音字型做網頁，由 AI 判斷破音字，沒有內嵌字型、校對頁、Word 和 PDF 功能。目前只在 Claude 實測過，Codex、Antigravity 使用同一套程式。
 
 ## 三種功能，用說的就能選
 
@@ -26,7 +28,7 @@
 
 「修訂破音字」支援 Word（.docx）、PowerPoint（.pptx）、網頁（.html），注音字型和「注音標示」都可以。原檔不會被覆蓋，會另存一份並附上修改報告。舊式或商業注音字型（一個讀音一個字型檔）不能自動改，但可以在 Word、PowerPoint 裡用註解標出該改的字和正確讀音。
 
-PDF、圖片做成的網頁上方有工具列：改字、點破音字換讀音、調整大小和位置、列印或存成 PDF（不會印出日期、網址、頁碼）。圖片和掃描檔的文字是辨識出來的，請對照原圖檢查。這個功能需要能安裝 Python 套件的 AI（例如電腦上的 Claude Code）。
+PDF、圖片做成的網頁上方有工具列：改字、點破音字換讀音、調整大小和位置、列印或存成 PDF（不會印出日期、網址、頁碼）。圖片和掃描檔的文字是辨識出來的，請對照原圖檢查。這個功能需要能安裝 Python 套件的 AI（例如電腦上的 Claude Code、Codex、Antigravity）。
 
 「修訂破音字」只需要 Python，不必安裝套件、字型或連網，所以 Claude Code、Codex、Gemini CLI、Antigravity，以及能執行程式的 ChatGPT、Gemini 對話，都是用同一支程式修改。AI 若不能執行程式，只會列出該改的字，不會動你的檔案。
 
@@ -103,15 +105,29 @@ PDF、圖片做成的網頁上方有工具列：改字、點破音字換讀音�
 
 ## 安裝方式
 
-### Claude Code（建議，功能完整）
+### 電腦上的 AI：Claude Code、Codex、Antigravity（功能完整）
 
-```bash
-git clone https://github.com/sesns365/zhuyin-font-embed.git
-cp -r zhuyin-font-embed/zhuyin-font-embed ~/.claude/skills/
-pip install fonttools brotli lxml
+把這段貼到對話框，AI 會自己裝好：
+
+```
+安裝這個 skill：https://github.com/sesns365/zhuyin-font-embed 。請依序完成，每一步確認成功再往下：①檢查電腦有沒有 Python 3 和 Git（python --version、git --version），沒有就幫我裝（Windows 用 winget install Python.Python.3.12、winget install Git.Git；Mac 用 brew install python git），裝好後重開終端機確認。②下載 repo，把裡面的 zhuyin-font-embed 資料夾複製到你讀取 skill 的位置：Claude Code 是 ~/.claude/skills/，Codex 和 Antigravity 是 ~/.agents/skills/（Antigravity IDE 讀不到時改放 ~/.gemini/config/skills/）；已有舊版就整個換新。③執行 pip install fonttools brotli lxml pypdfium2 pillow rapidocr onnxruntime。④讀完 SKILL.md，執行 scripts/repair.py --help 確認程式能跑，再告訴我裝在哪裡。之後我說「加注音」「修訂破音字」或給你 PDF、圖片時，照 SKILL.md 用 scripts 裡的程式處理，不要自己重做檔案。
 ```
 
-Windows 把資料夾複製到 `%USERPROFILE%\.claude\skills\`。第一次使用會自動下載字型（約 5～17 MB）。
+自己安裝：
+
+| 工具 | 把 `zhuyin-font-embed` 資料夾放到 |
+|---|---|
+| Claude Code | `~/.claude/skills/` |
+| Codex、Antigravity | `~/.agents/skills/`（Antigravity IDE 讀不到時改放 `~/.gemini/config/skills/`） |
+
+Windows 的 `~` 是 `%USERPROFILE%`。再執行：
+
+```bash
+pip install fonttools brotli lxml                          # 加注音
+pip install pypdfium2 pillow rapidocr onnxruntime          # PDF、圖片才需要
+```
+
+「修訂破音字」不需要安裝套件。第一次加注音會自動下載字型（約 1～43 MB），需要連網；AI 詢問能不能連網或執行程式時請允許。
 
 ### Claude（claude.ai、App）
 
