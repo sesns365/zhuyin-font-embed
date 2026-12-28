@@ -201,6 +201,14 @@ python zhuyin.py docx 學習單_注音.docx --set "5=1" # 依報告 id 修正（
 
 ## PowerPoint
 
+**建議做法：老師自己先把字改成注音字型，再用 B 修訂破音字。** 版面由老師掌握，比較穩：
+
+1. 電腦安裝注音字型（預設字嗨注音標楷）。
+2. PowerPoint「常用 → 取代 → 取代字型」，把原本的中文字型換成注音字型，調整好版面後存檔。
+3. 執行 `python repair.py 簡報.pptx`，照 B 的步驟判斷破音字；只換讀音，版面不動。
+
+老師想由 AI 直接加注音時，才用下面的指令：
+
 ```bash
 python zhuyin.py pptx 簡報.pptx                   # → 簡報_注音.pptx、報告、校對頁
 python zhuyin.py pptx 簡報_注音.pptx --set "5=1"   # 依報告 id 修正（直接改已輸出的檔案）
