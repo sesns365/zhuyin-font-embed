@@ -192,7 +192,9 @@ class Fonts:
         m = re.search(r"<w:rFonts\b[^>]*>", xml)
         a = attrs(m.group(0)) if m else {}
         t = a.get("eastAsiaTheme")
-        return self.theme["major" if t.startswith("major") else "minor"] if t else a.get("eastAsia", "")
+        ea = self.theme["major" if t.startswith("major") else "minor"] if t else a.get("eastAsia", "")
+        latin = a.get("ascii") or a.get("hAnsi") or ""
+        return pick_font(ea, latin) if font_kind(latin) else ea
 
     def style(self, sid):
         seen = set()
@@ -204,7 +206,49 @@ class Fonts:
         return ""
 
 
+def pick_font(ea, latin):
+    """中文字型優先；只有英數字型欄位是注音字型時（有些軟體換字型只寫這一欄），也算注音字型。"""
+    return latin if font_kind(latin or "") and not font_kind(ea or "") else ea or latin or ""
+
+
+class SlideFonts:
+    """投影片文字沒寫字型時，依「版面配置 → 母片 → 佈景主題」找標題和內文的字型。"""
+
+    def __init__(self, files):
+        self.files, self.cache = files, {}
+
+    def rel(self, part, kind):
+        x = self.files.get("%s/_rels/%s.rels" % tuple(part.rsplit("/", 1)), b"").decode("utf-8", "replace")
+        for t in re.findall(r"<Relationship\b[^>]*>", x):
+            a = attrs(t)
+            if a.get("Type", "").endswith("/" + kind):
+                return "ppt/" + re.sub(r"^(\.\./|/ppt/)", "", a.get("Target", ""))
+        return ""
+
+    def of(self, slide):
+        """回傳 {"title": 字型, "body": 字型, "+mj": 字型, "+mn": 字型}"""
+        mas = self.rel(self.rel(slide, "slideLayout"), "slideMaster") if slide in self.files else ""
+        if mas in self.cache:
+            return self.cache[mas]
+        g = lambda n: self.files.get(n, b"").decode("utf-8", "replace")
+        th, ms, out = g(self.rel(mas, "theme")) if mas else "", g(mas), {}
+        for k, key in (("major", "+mj"), ("minor", "+mn")):
+            m = re.search(rf"<a:{k}Font>(.*?)</a:{k}Font>", th, re.S)
+            b = m.group(1) if m else ""
+            f = lambda pat: (re.search(pat, b) or [None, ""])[1]
+            out[key] = pick_font(f(r'<a:ea typeface="([^"]+)"') or f(r'<a:font script="Hant" typeface="([^"]+)"'), f(r'<a:latin typeface="([^"]+)"'))
+        for tag, key, d in (("titleStyle", "title", "+mj"), ("bodyStyle", "body", "+mn"), ("otherStyle", "other", "+mn")):
+            m = re.search(rf"<p:{tag}>(.*?)</p:{tag}>", ms, re.S)
+            b = m.group(1) if m else ""
+            f = lambda pat: (re.search(pat, b) or [None, ""])[1]
+            v = pick_font(f(r'<a:ea typeface="([^"]+)"'), f(r'<a:latin typeface="([^"]+)"'))
+            out[key] = out[d if not v else v[:3]] if not v or v.startswith("+") else v
+        self.cache[mas] = out
+        return out
+
+
 def font_kind(name):
+    name = name.lstrip("@")         # @ 開頭是直排用的同一套字型
     return "ivs" if IVS_FONT.match(name) else "old" if OLD_FONT.search(name) else None
 
 
@@ -213,17 +257,15 @@ def parse_office(doc, files, ext):
     ns = "w" if ext == ".docx" else "a"
     pat = r"word/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$" if ns == "w" else r"ppt/slides/slide\d+\.xml$"
     names = sorted((n for n in files if re.match(pat, n)), key=lambda n: (n != "word/document.xml", len(n), n))
-    inherit = ""
-    if ns == "a":   # 簡報文字沒寫字型時，沿用母片／佈景主題
-        ms = " ".join(files[n].decode("utf-8", "replace") for n in files if re.match(r"ppt/slideMasters/slideMaster\d+\.xml$", n))
-        m = re.search(r'<a:ea typeface="([^"+]+)"', ms)
-        inherit = m.group(1) if m else fonts.theme["minor"]
+    deck = SlideFonts(files)
     for part in names:
         src = files[part].decode("utf-8")
         doc.src[part] = src
         stack = []      # 段落可能巢狀（文字方塊在段落裡）
         runs = []
         ruby = None
+        base = deck.of(part) if ns == "a" else {}
+        role = "other"
         in_t = in_rt = False
         ttag = (0, 0)
         for m in XML_TOK.finditer(src):
@@ -264,11 +306,14 @@ def parse_office(doc, files, ext):
                         f = fonts.of(pr) or (fonts.style(rs.group(1)) if rs else "") or (stack[-1]["font"] if stack else "") \
                             or fonts.style(fonts.normal) or fonts.default
                     else:
-                        e = re.search(r'<a:ea typeface="([^"]*)"', pr) or re.search(r'<a:latin typeface="([^"]*)"', pr)
-                        f = e.group(1) if e else inherit
-                        if f.startswith("+"):
-                            f = fonts.theme["major" if f.startswith("+mj") else "minor"]
+                        ea, la = ((re.search(r'<a:%s typeface="([^"]*)"' % k, pr) or [None, ""])[1] for k in ("ea", "latin"))
+                        ea, la = (base[x[:3]] if x[:3] in ("+mj", "+mn") else x for x in (ea, la))
+                        f = pick_font(ea or base[role], la) if font_kind(la) or ea or not la else la
                     runs.append((f, pr))
+            elif name == "p:sp":
+                role = "other"
+            elif name == "p:ph" and not close:
+                role = "title" if attrs(t).get("type") in ("title", "ctrTitle") else "body"
             elif name == ns + ":t":
                 in_t = not close and not selfc
                 ttag = (m.start(), m.end())
@@ -519,8 +564,14 @@ def main():
     tb = Table()
     py = Poyin(not a.no_sandhi, tb)
     items = judge(doc, py, tb, parse_sets(a.set))
+    plain = {}      # 認不出是注音字型的字，列出字型名稱，方便找原因
+    for u in doc.units:
+        if ext in (".docx", ".pptx") and not u.get("kind") and "\u4e00" <= u["c"][0] <= "\u9fff":
+            plain[u.get("font") or "（沒有指定）"] = plain.get(u.get("font") or "（沒有指定）", 0) + 1
+    if plain:
+        doc.notes.append("這些字型的字看不出有注音，沒有檢查：" + "、".join(f"{k}（{v} 字）" for k, v in sorted(plain.items(), key=lambda x: -x[1])[:6]))
     if not items:
-        raise SystemExit("沒有找到帶注音的破音字。原檔若還沒有注音，請改用 zhuyin.py 加注音；PDF、圖片請用 overlay.py。")
+        raise SystemExit("\n".join(doc.notes) + "\n沒有找到帶注音的破音字。原檔若還沒有注音，請改用 zhuyin.py 加注音；PDF、圖片請用 overlay.py。")
     edits = make_edits(doc, items)
     new = {p: apply(doc.src[p], e) for p, e in edits.items()}
     for p in new:
