@@ -447,6 +447,7 @@ def build(inp, outp, key, font_file=None, fixes=None, sandhi=True, proof=False):
             zo.writestr(n, files[n])
     base = os.path.splitext(outp)[0]
     need = z.write_report(base, units, items, zf, 0)
+    proof = z.want_proof(base, proof)
     if proof:
         z.docx_proof(base, units, items, zf, py, "".join(t.text for t, _ in by_t.values()))
     z.out(f"完成：{outp}（字型 {z.FONTS[key][1]}，內嵌 {len(ttf) // 1024} KB）")

@@ -631,6 +631,11 @@ def check_path(base, suffix):
     return os.path.join(d, os.path.basename(base) + suffix)
 
 
+def want_proof(base, flag):
+    """老師要求才產生校對頁；之前產生過的要跟著更新，免得和成品對不起來。"""
+    return flag or os.path.exists(os.path.join(os.path.dirname(base), CHECK_DIR, os.path.basename(base) + "_破音字校對.html"))
+
+
 def clean(target):
     """交付前收尾：刪掉「破音字檢查」裡只有 AI 會用到的報告和辨識工作檔，留下校對頁。"""
     d = target if os.path.isdir(target) else os.path.dirname(os.path.abspath(target))
@@ -821,7 +826,7 @@ def common_chars():
     return "".join(bytes([h, l]).decode("cp950", "ignore") for h in range(0xA4, 0xC7) for l in (*range(0x40, 0x7F), *range(0xA1, 0xFF)))
 
 
-def build_html(src, out_path, key, font_file=None, toggle=True, fixes=None, auto=True, quiet=False, sandhi=True, extra_lock=None, only=None, online=None):
+def build_html(src, out_path, key, font_file=None, toggle=True, fixes=None, auto=True, quiet=False, sandhi=True, extra_lock=None, only=None, online=None, proof=False):
     zf = ZhuyinFont(font_path(key, font_file))
     py = Poyin(sandhi, zf)
     if online is None:
@@ -875,12 +880,13 @@ def build_html(src, out_path, key, font_file=None, toggle=True, fixes=None, auto
     base = os.path.splitext(out_path)[0]
     need = write_report(base, units, items, zf, script_hanzi)
     editable = '<meta name="zhuyin-extra"' in src      # PDF、圖片轉成的網頁本身就能點字換讀音，不必再有校對頁
-    if not editable:
+    proof = not editable and want_proof(base, proof)
+    if proof:
         proof_page(base, final, zf.family, b64, zf, py, items)
     if not quiet:
         out(f"完成：{out_path}（字型 {FONTS[key][1]}，" + (f"內嵌 {len(fontbytes)//1024} KB）" if b64 else "線上載入 Google Fonts，需要網路）"))
         out(f"破音字 {len(items)} 個，需 AI 判斷 {len(need)} 個 → {check_path(base, '_破音字報告.md')}")
-        if not editable:
+        if proof:
             out(f"校對頁：{check_path(base, '_破音字校對.html')}")
     return items, need
 
@@ -934,7 +940,7 @@ def is_cjk(s):
     return any("\u2e80" <= c <= "\u9fff" or "\u3000" <= c <= "\u303f" or "\uff00" <= c <= "\uffef" for c in s)
 
 
-def docx_build(inp, outp, key, font_file=None, fixes=None, sandhi=True):
+def docx_build(inp, outp, key, font_file=None, fixes=None, sandhi=True, proof=False):
     from lxml import etree
     zf = ZhuyinFont(font_path(key, font_file))
     py = Poyin(sandhi, zf)
@@ -1074,10 +1080,13 @@ def docx_build(inp, outp, key, font_file=None, fixes=None, sandhi=True):
             zo.writestr(n, files[n])
     base = os.path.splitext(outp)[0]
     need = write_report(base, all_units, items, zf, 0)
-    docx_proof(base, all_units, items, zf, py, "".join(alltext))
+    proof = want_proof(base, proof)
+    if proof:
+        docx_proof(base, all_units, items, zf, py, "".join(alltext))
     out(f"完成：{outp}（字型 {FONTS[key][1]}，內嵌 {len(ttf)//1024} KB）")
     out(f"破音字 {len(items)} 個，需 AI 判斷 {len(need)} 個 → {check_path(base, '_破音字報告.md')}")
-    out(f"校對頁：{check_path(base, '_破音字校對.html')}")
+    if proof:
+        out(f"校對頁：{check_path(base, '_破音字校對.html')}")
     if key in CREDIT:
         out(f"授權要求註明來源，請在文件末加一行：{CREDIT[key]}")
     out("提醒：對方用 Windows / Mac 版 Word 開啟即可看到注音；Google 文件、手機 App 看不到內嵌字型。")
@@ -1179,6 +1188,7 @@ def main():
     def common(p, outp=True):
         if outp:
             p.add_argument("-o", "--output")
+            p.add_argument("--proof", action="store_true", help="另外產生校對頁（老師要自己點字換讀音、單句複製時才加）")
         p.add_argument("--font", choices=FONTS.keys(), metavar="代號", help="、".join(f"{k} {v[1]}" for k, v in FONTS.items()) + "（預設 zihi）")
         p.add_argument("--font-file", help="改用本機字型檔（離線時）")
         p.add_argument("--no-sandhi", action="store_true", help="「一」「不」一律標本調（預設依教育部規則標變調）")
@@ -1203,7 +1213,6 @@ def main():
     p.add_argument("--set", action="append", help="依報告 id 改讀音（重新從原始 Word 產生）")
     p = sub.add_parser("pptx", help="PowerPoint 加注音"); p.add_argument("input"); common(p)
     p.add_argument("--set", action="append", help="依報告 id 改讀音")
-    p.add_argument("--proof", action="store_true", help="另外產生校對頁（老師要自己點字換讀音、單句複製時才加）")
     p = sub.add_parser("readings"); p.add_argument("chars"); common(p, False)
     a = ap.parse_args()
 
@@ -1234,16 +1243,16 @@ def main():
         return
 
     if a.cmd in ("docx", "pptx"):
-        if a.set and not a.output and "_注音" in os.path.basename(a.input):
+        if (a.set or a.proof) and not a.output and "_注音" in os.path.basename(a.input):
             o = a.input   # 對已輸出的檔案直接修正
         else:
             o = a.output or os.path.splitext(a.input)[0] + "_注音." + a.cmd
+        from functools import partial
         if a.cmd == "pptx":
-            from functools import partial
             from pptx_zhuyin import build
             run = partial(build, proof=a.proof)
         else:
-            run = docx_build
+            run = partial(docx_build, proof=a.proof)
         run(a.input, o, a.font or "zihi", a.font_file, parse_sets(a.set), not a.no_sandhi)
         return
 
@@ -1256,20 +1265,20 @@ def main():
         body += [f"<p>{htmlmod.escape(l)}</p>" for l in rest if l]
         src = TEXT_TMPL.format(title=htmlmod.escape(title), body="\n".join(body))
         o = a.output or os.path.splitext(a.input)[0] + "_注音.html"
-        build_html(src, o, a.font or "zihi", a.font_file, sandhi=not a.no_sandhi, online=a.online or None)
+        build_html(src, o, a.font or "zihi", a.font_file, sandhi=not a.no_sandhi, online=a.online or None, proof=getattr(a, "proof", False))
         sync_pdf(o, a.pdf)
         return
 
     src = read_text(a.input)
     if a.cmd == "html":
         o = a.output or os.path.splitext(a.input)[0] + "_注音.html"
-        build_html(src, o, a.font or "zihi", a.font_file, toggle=not a.no_toggle, auto=not a.no_auto, sandhi=not a.no_sandhi, only=a.only, online=a.online or None)
+        build_html(src, o, a.font or "zihi", a.font_file, toggle=not a.no_toggle, auto=not a.no_auto, sandhi=not a.no_sandhi, only=a.only, online=a.online or None, proof=getattr(a, "proof", False))
         sync_pdf(o, a.pdf)
     elif a.cmd == "fix":
         key = a.font or detect_key(src)
         o = a.output or a.input
         toggle = MARK_BTN[0] in src
-        build_html(src, o, key, a.font_file, toggle=toggle, fixes=parse_sets(a.set))
+        build_html(src, o, key, a.font_file, toggle=toggle, fixes=parse_sets(a.set), proof=getattr(a, "proof", False))
         sync_pdf(o, False)
     elif a.cmd == "merge":
         key = a.font or detect_key(src)
@@ -1297,7 +1306,7 @@ def main():
         o = a.output or a.input
         tu = [u for u in units if u.get("tok") is not None]
         lk = {n for n, u in enumerate(tu) if u.get("lock")}
-        build_html(body, o, key, a.font_file, toggle=MARK_BTN[0] in src, extra_lock=lk)
+        build_html(body, o, key, a.font_file, toggle=MARK_BTN[0] in src, extra_lock=lk, proof=getattr(a, "proof", False))
         sync_pdf(o, False)
         out(f"已回填 {changed} 處讀音（對齊比例 {sm.ratio():.0%}）")
 
