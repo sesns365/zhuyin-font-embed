@@ -183,6 +183,11 @@ pip install pypdfium2 pillow rapidocr onnxruntime          # PDF、圖片才需�
 - `小樹長高了_注音學習單_破音字報告.md`（AI 判斷用的報告）
 - `小樹長高了_注音學習單.pdf`、`小樹長高了_注音學習單_Word版.docx`
 
+## 整理者與轉載
+
+- 本 skill 由**特工365**整理製作，2026 年 11 月 17 日在 GitHub 首次公開，之後持續更新，歷次修改可在 [commit 紀錄](https://github.com/sesns365/zhuyin-font-embed/commits/main)查看。
+- 歡迎分享和改作。轉載或改作時請保留授權聲明，並註明：「注音字體小幫手，特工365 整理，https://github.com/sesns365/zhuyin-font-embed」。
+
 ## 授權與致謝
 
 本工具的授權只涵蓋程式和字型，不包含您拿來加注音的內容。課本、習作、市售教材的著作權屬於原出版社或作者，加上注音後要公開分享前，請先取得同意。
