@@ -5,6 +5,7 @@
 
   python repair.py 檔案.docx                      # → 檔案_破音字修訂.docx ＋ 報告
   python repair.py 檔案.docx --set "12=1 30,41=0"  # 加上 AI／老師指定的讀音，從原檔重新產生
+  python repair.py 檔案.docx --mark               # 不能自動改的字，在檔案裡加註解標出正確讀音
   python repair.py 檔案.docx --list                # 只看報告，不產生檔案
 
 不需要安裝任何套件，也不需要連網或字型檔，能執行 Python 的 AI 都能用。
@@ -13,7 +14,8 @@
 能改的注音：
   1. 注音字型（Bpmf…、ㄅ…、ToneOZ…）：只在字後加上看不見的讀音選擇符。
   2. 注音標示（Word 的「注音標示」、網頁的 <ruby>）：只換注音那幾個符號。
-不能自動改的（舊式一個讀音一個字型檔、圖片、程式產生的文字）會列在報告，不會硬改。
+不能自動改的（舊式一個讀音一個字型檔、圖片、程式產生的文字）會列在報告，不會硬改；
+Word、PowerPoint 可用 --mark 加註解標出來。
 """
 import argparse
 import html as htmlmod
@@ -76,10 +78,10 @@ class Doc:
         self.units = []
         self.notes = []
 
-    def add_text(self, part, start, text, kind, out):
+    def add_text(self, part, start, text, kind, out, **info):
         p = start
         for c, raw, vs in split_units(text):
-            u = {"c": c, "raw": raw, "vs": None, "cur": vs, "tok": 1, "kind": kind, "part": part, "a": p, "b": p + len(raw)}
+            u = {"c": c, "raw": raw, "vs": None, "cur": vs, "tok": 1, "kind": kind, "part": part, "a": p, "b": p + len(raw), **info}
             p += len(raw)
             if raw == c and len(c) == 1 and ord(c) in VS_ALL:
                 if out and out[-1]["c"] != "\n":
@@ -223,16 +225,18 @@ def parse_office(doc, files, ext):
         runs = []
         ruby = None
         in_t = in_rt = False
+        ttag = (0, 0)
         for m in XML_TOK.finditer(src):
             t = m.group(0)
             if t[0] != "<":
                 if in_t and stack:
-                    f = runs[-1] if runs else ""
+                    f, pr = runs[-1] if runs else ("", "")
                     if in_rt:
                         ruby["rt"].append((part, m.start(), m.end(), t))
                     else:
                         n = len(stack[-1]["u"])
-                        doc.add_text(part, m.start(), t, font_kind(f), stack[-1]["u"])
+                        doc.add_text(part, m.start(), t, font_kind(f), stack[-1]["u"],
+                                     font=f, rpr=pr, deep=len(stack) > 1, ttag=ttag)
                         if ruby is not None:
                             ruby["base"].extend(stack[-1]["u"][n:])
                 continue
@@ -264,9 +268,10 @@ def parse_office(doc, files, ext):
                         f = e.group(1) if e else inherit
                         if f.startswith("+"):
                             f = fonts.theme["major" if f.startswith("+mj") else "minor"]
-                    runs.append(f)
+                    runs.append((f, pr))
             elif name == ns + ":t":
                 in_t = not close and not selfc
+                ttag = (m.start(), m.end())
             elif name == "w:br" and stack:
                 doc.brk(stack[-1]["u"])
             elif name == "w:ruby":
@@ -303,7 +308,9 @@ def judge(doc, py, tb, fixes):
             now = norm(u["rt"])
             cur = rs.index(now) if now in rs else None
         else:
-            cur, now = None, "？"
+            # 舊式字型看不出目前唸哪個音：一般版當作第一個讀音；「破音」版要老師確認
+            alt = bool(re.search(r"破音|Po\d", u.get("font", ""))) or kind != "old"
+            cur, now = (None, "請確認") if alt else (0, "第一個讀音 " + rs[0])
         rule = w["vs"] if w.get("src") and w.get("src") != "本調" else None
         need = py.need_judge(c) and rule is None and not (c == "地" and not di_adverb(us, i))
         if rule is None and cur != 0 and kind in ("ivs", "ruby"):
@@ -313,16 +320,18 @@ def judge(doc, py, tb, fixes):
             rule = None
         items.append({"id": len(items) + 1, "i": i, "c": c, "kind": kind, "cur": cur, "now": now, "rs": rs,
                       "new": cur if rule is None else rule, "why": w.get("src", "") if rule is not None else "", "need": need})
+        it = items[-1]
+        # 需要老師手動處理的：判斷的讀音和目前不同、要讀上下文，或目前讀音不明
+        it["hand"] = kind not in ("ivs", "ruby") and (it["new"] != it["cur"] or need or cur is None)
     byid = {it["id"]: it for it in items}
     for k, j in fixes.items():
         if k not in byid:
             raise SystemExit(f"找不到 id {k}（共 {len(items)} 筆）")
         it = byid[k]
-        if it["kind"] not in ("ivs", "ruby"):
-            raise SystemExit(f"id {k}「{it['c']}」的注音不能自動改，請在原檔手動修正。")
         if not 0 <= j < len(it["rs"]):
             raise SystemExit(f"id {k}「{it['c']}」只有 0～{len(it['rs']) - 1} 號讀音")
         it.update(new=j, why="指定", need=False)
+        it["hand"] = it["kind"] not in ("ivs", "ruby") and j != it["cur"]
     return items
 
 
@@ -371,7 +380,7 @@ def report(path, name, doc, items):
     opts = lambda it: "、".join(f"{j}={r}" for j, r in enumerate(it["rs"]))
     ch = [x for x in items if x.get("changed")]
     need = [x for x in items if x["need"] and x["kind"] in ("ivs", "ruby")]
-    bad = [x for x in items if x["kind"] not in ("ivs", "ruby")]
+    bad = [x for x in items if x["hand"]]
     L = [f"# 破音字修訂報告：{name}", "", f"破音字 {len(items)} 個，已改 {len(ch)} 個，需判斷 {len(need)} 個，不能自動改 {len(bad)} 個。", ""]
     L += [f"注意：{n}" for n in doc.notes] + ([""] if doc.notes else [])
     L += ["## 已改的字", "", "不該改的，用 --set \"id=原編號\" 改回來。", "", "| id | 上下文 | 原讀音 | 新讀音 | 依據 |", "|---|---|---|---|---|"]
@@ -379,7 +388,7 @@ def report(path, name, doc, items):
     L += ["", "## 需判斷（AI 要逐句讀上下文；目前讀音正確就不用動）", "", "| id | 上下文 | 目前讀音 | 可選讀音 |", "|---|---|---|---|"]
     L += [f"| {x['id']} | {ctx(x)} | {x['now']} | {opts(x)} |" for x in need]
     if bad:
-        L += ["", "## 不能自動改（舊式注音字型或特殊排版，請在原檔手動處理）", "", "| id | 上下文 | 詞庫判斷的讀音 |", "|---|---|---|"]
+        L += ["", "## 不能自動改（舊式注音字型或特殊排版，請在原檔手動處理）", "", "| id | 上下文 | 正確讀音 |", "|---|---|---|"]
         L += [f"| {x['id']} | {ctx(x)} | {x['rs'][x['new']] if x['new'] is not None else '需讀上下文：' + opts(x)} |" for x in bad]
     rest = [x for x in items if x not in ch and x not in need and x not in bad]
     L += ["", "## 沒有改的破音字（快速掃過，有錯再用 --set 改）", "", "| id | 上下文 | 目前讀音 | 可選讀音 |", "|---|---|---|---|"]
@@ -389,17 +398,103 @@ def report(path, name, doc, items):
     return len(ch), len(need), len(bad)
 
 
+def mark_docx(files, xml, base, doc, items):
+    """在 word/document.xml 不能自動改的字加上 Word 註解；字的格式照抄，不影響排版。
+    base 是同一份 xml 的讀音修改，一起套用。回傳 (新 xml, 標示數, 沒標到數)。"""
+    part, W = "word/document.xml", "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    hand = [x for x in items if x["hand"]]
+    todo = [(x, doc.units[x["i"]]) for x in hand]
+    # 註解不能放在頁首頁尾、文字方塊、注音標示裡
+    todo = [(x, u) for x, u in todo if u["part"] == part and not u.get("deep") and u["kind"] == "old"]
+    if not todo:
+        return apply(xml, base), 0, len(hand)
+    cp = "word/comments.xml"
+    com = files.get(cp, b"").decode("utf-8")
+    n0 = max([int(i) for i in re.findall(r'<w:comment\b[^>]*w:id="(\d+)"', com)] + [-1]) + 1
+    ed, notes, seen = [], [], set()
+    for n, (x, u) in enumerate(todo, n0):
+        text = f"「{x['c']}」應讀 {x['rs'][x['new']]}" if x["new"] is not None else f"「{x['c']}」請確認讀音：" + "、".join(x["rs"])
+        r = "<w:r>" + u["rpr"].strip()
+        t = '<w:t xml:space="preserve">'
+        ed.append((u["a"], u["b"], f'</w:t></w:r><w:commentRangeStart w:id="{n}"/>{r}{t}{u["raw"]}</w:t></w:r><w:commentRangeEnd w:id="{n}"/>'
+                   f'<w:r><w:commentReference w:id="{n}"/></w:r>{r}{t}'))
+        if u["ttag"] not in seen:
+            seen.add(u["ttag"])
+            ed.append((*u["ttag"], t))
+        notes.append(f'<w:comment w:id="{n}" w:author="注音字體小幫手" w:initials="注"><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:comment>')
+    new = apply(xml, ed + base)
+    body = lambda s: "".join(re.findall(r"<w:t(?: [^>]*)?>([^<]*)</w:t>", s))
+    if body(new) != body(apply(xml, base)):
+        raise SystemExit("加註解後文字和原檔不同，已停止，沒有輸出檔案。")
+    if com:
+        files[cp] = com.replace("</w:comments>", "".join(notes) + "</w:comments>").encode("utf-8")
+    else:
+        files[cp] = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:comments xmlns:w="{W}">' + "".join(notes) + "</w:comments>").encode("utf-8")
+        for fn, end, add in (("[Content_Types].xml", "</Types>", '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/>'),
+                             ("word/_rels/document.xml.rels", "</Relationships>", '<Relationship Id="rIdZyComments" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/>')):
+            files[fn] = files[fn].decode("utf-8").replace(end, add + end).encode("utf-8")
+    return new, len(todo), len(hand) - len(todo)
+
+
+def mark_pptx(files, doc, items):
+    """每張投影片加一則註解，列出不能自動改的字；投影片內容不動。回傳 (新增或更新的檔案, 標示數, 沒標到數)。"""
+    hand, slides, add = [x for x in items if x["hand"]], {}, {}
+    if any("moderncomment" in n.lower() for n in files):   # 新式註解和舊式註解不能混用
+        return add, 0, len(hand)
+    for x in hand:
+        slides.setdefault(doc.units[x["i"]]["part"], []).append(x)
+    P = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"'
+    REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
+    CT = "application/vnd.openxmlformats-officedocument.presentationml."
+    HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    get = lambda n: add.get(n, files.get(n, b"")).decode("utf-8")
+    esc = lambda t: htmlmod.escape(t, quote=False)
+
+    def ins(name, end, text):
+        add[name] = get(name).replace(end, text + end).encode("utf-8")
+
+    def rel(name, kind, target):
+        if name not in files and name not in add:
+            add[name] = (HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>').encode()
+        ins(name, "</Relationships>", f'<Relationship Id="rIdZy{kind}" Type="{REL}{kind}" Target="{target}"/>')
+
+    if not slides:
+        return add, 0, 0
+    au = "ppt/commentAuthors.xml"
+    aid = max([int(i) for i in re.findall(r'<p:cmAuthor\b[^>]*\bid="(\d+)"', get(au))] + [-1]) + 1
+    if au not in files:
+        add[au] = (HEAD + f"<p:cmAuthorLst {P}></p:cmAuthorLst>").encode()
+        ins("[Content_Types].xml", "</Types>", f'<Override PartName="/{au}" ContentType="{CT}commentAuthors+xml"/>')
+        rel("ppt/_rels/presentation.xml.rels", "commentAuthors", "commentAuthors.xml")
+    ins(au, "</p:cmAuthorLst>", f'<p:cmAuthor id="{aid}" name="注音字體小幫手" initials="注" lastIdx="{len(slides)}" clrIdx="{aid}"/>')
+    for n, (part, xs) in enumerate(slides.items(), 1):
+        rows = [f"{context(doc.units, x['i'], 5)}　" + (f"應讀 {x['rs'][x['new']]}" if x["new"] is not None else "請確認：" + "、".join(x["rs"])) for x in xs]
+        cm = (f'<p:cm authorId="{aid}" dt="2026-01-01T00:00:00.000" idx="{n}"><p:pos x="10" y="10"/>'
+              f'<p:text>{esc("要手動改的破音字：" + chr(10) + chr(10).join(rows))}</p:text></p:cm>')
+        rn = "ppt/slides/_rels/" + os.path.basename(part) + ".rels"
+        old = re.search(r'Target="(?:\.\./|/ppt/)(comments/[^"]+)"', get(rn))
+        if old:
+            ins("ppt/" + old.group(1), "</p:cmLst>", cm)
+        else:
+            cn = "ppt/comments/commentZy%d.xml" % n
+            add[cn] = (HEAD + f"<p:cmLst {P}>{cm}</p:cmLst>").encode("utf-8")
+            ins("[Content_Types].xml", "</Types>", f'<Override PartName="/{cn}" ContentType="{CT}comments+xml"/>')
+            rel(rn, "comments", "../comments/commentZy%d.xml" % n)
+    return add, len(hand), 0
+
+
 def main():
     ap = argparse.ArgumentParser(description="只改破音字，不動原檔其他內容")
     ap.add_argument("input")
     ap.add_argument("-o", "--output")
     ap.add_argument("--set", action="append", help="id=讀音編號，例如 \"12=1 30,41=0\"")
     ap.add_argument("--list", action="store_true", help="只產生報告")
+    ap.add_argument("--mark", action="store_true", help="（Word、PowerPoint）不能自動改的字，加註解標出正確讀音")
     ap.add_argument("--no-sandhi", action="store_true", help="不檢查「一」「不」的變調")
     a = ap.parse_args()
     ext = os.path.splitext(a.input)[1].lower()
     if ext not in (".docx", ".pptx", ".html", ".htm"):
-        raise SystemExit("只支援 .docx、.pptx、.html。.doc／.ppt 請先另存成新格式；PDF 請提供原始檔。")
+        raise SystemExit("只支援 .docx、.pptx、.html。.doc／.ppt 請先另存成新格式；PDF、圖片請用 overlay.py。")
     out = a.output or "%s_破音字修訂%s" % os.path.splitext(a.input)
     if os.path.abspath(out) == os.path.abspath(a.input):
         raise SystemExit("輸出檔名和原檔相同，為了保留原檔，請換一個檔名。")
@@ -425,12 +520,30 @@ def main():
     py = Poyin(not a.no_sandhi, tb)
     items = judge(doc, py, tb, parse_sets(a.set))
     if not items:
-        raise SystemExit("沒有找到帶注音的破音字。原檔若還沒有注音，請改用 zhuyin.py 加注音；注音若是圖片或 PDF，無法修訂。")
+        raise SystemExit("沒有找到帶注音的破音字。原檔若還沒有注音，請改用 zhuyin.py 加注音；PDF、圖片請用 overlay.py。")
     edits = make_edits(doc, items)
     new = {p: apply(doc.src[p], e) for p, e in edits.items()}
     for p in new:
         if not same_except_readings(doc.src[p], new[p], edits[p]):
             raise SystemExit(f"比對發現讀音以外的差異（{p}），已停止，沒有輸出檔案。")
+    marked = None
+    if a.mark and ext in (".docx", ".pptx") and not a.list:
+        have = set(files)
+        if ext == ".docx":
+            d = "word/document.xml"
+            x, k, left = mark_docx(files, doc.src[d], edits.get(d, []), doc, items)
+            if k:
+                new[d] = x
+        else:
+            add, k, left = mark_pptx(files, doc, items)
+            files.update(add)
+        for n in files:
+            if n not in have:
+                infos.append(zipfile.ZipInfo(n))
+                infos[-1].compress_type = zipfile.ZIP_DEFLATED
+        marked = (k, left)
+    elif a.mark and not a.list:
+        print("--mark 只支援 Word、PowerPoint；這個檔案請看報告。")
     rep = os.path.splitext(out)[0] + "_報告.md"
     n, need, bad = report(rep, os.path.basename(a.input), doc, items)
     if not a.list:
@@ -442,6 +555,8 @@ def main():
             with open(out, "wb") as f:
                 f.write(new.get("", src).encode(enc, "xmlcharrefreplace"))
         print(f"完成：{out}（已改 {n} 個讀音，其餘內容比對後與原檔相同）")
+        if marked:
+            print(f"用註解標出 {marked[0]} 個要手動改的字" + (f"；另有 {marked[1]} 個所在位置不能加註解，請看報告" if marked[1] else ""))
     print(f"需 AI 判斷 {need} 個，不能自動改 {bad} 個 → {rep}")
     for x in doc.notes:
         print("注意：" + x)

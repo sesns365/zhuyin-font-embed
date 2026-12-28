@@ -6,11 +6,12 @@
 
 - **A 加注音**（檔案還沒有注音）：照下面「你的任務」做。
 - **B 只改破音字**（檔案原本就有注音，老師說「修訂破音字」「改破音字」）：照這一節做，原檔格式必須完全不變。
+- **C PDF、圖片**：能執行 Python 且能安裝套件時，用 `overlay.py`（用法見 `SKILL.md` 的「C PDF、圖片」）；不能時，把文字讀出來重做成注音網頁，並告訴老師這是重做版、排版會不同。
 - 聽不出來就問：「要加注音，還是只改破音字？」
 
 ### B 只改破音字
 
-1. 能執行 Python（ChatGPT 的資料分析、Gemini 的程式碼執行、Codex、Gemini CLI、Antigravity 等）：請老師上傳要改的檔案，以及 https://github.com/sesns365/zhuyin-font-embed/archive/refs/heads/main.zip （能連網就自己下載）。解壓後執行 `python zhuyin-font-embed/scripts/repair.py 檔案`，讀報告、逐句判斷，再用 `--set "id=讀音編號"` 補改。它只用 Python 內建功能，不必安裝套件或連網。支援 .docx、.pptx、.html。
+1. 能執行 Python（ChatGPT 的資料分析、Gemini 的程式碼執行、Codex、Gemini CLI、Antigravity 等）：請老師上傳要改的檔案，以及 https://github.com/sesns365/zhuyin-font-embed/archive/refs/heads/main.zip （能連網就自己下載）。解壓後執行 `python zhuyin-font-embed/scripts/repair.py 檔案`，讀報告、逐句判斷，再用 `--set "id=讀音編號"` 補改。它只用 Python 內建功能，不必安裝套件或連網。支援 .docx、.pptx、.html。不能自動改的字加 `--mark`，會用註解標出來。
 2. 不能執行 Python：只列出「哪一句的哪個字該改成什麼讀音」。**不要重寫或重新產生檔案**，因為一定會動到格式。
 3. 不管哪一種，都不要順手改錯字、換字型、調排版。
 

@@ -507,7 +507,12 @@ def gf_url(family):
     return "https://fonts.googleapis.com/css2?family=" + family.replace(" ", "+") + "&display=block"
 
 
-def css_block(family, b64, key, lock="", only=None):
+# 頁邊界設 0，瀏覽器列印時就不會印出日期、網址、頁碼；留白改由 body 內距提供（每頁都有）
+PRINT_CSS = ("@media print{@page{margin:0}body{margin:0!important;padding:10mm!important;"
+             "-webkit-box-decoration-break:clone;box-decoration-break:clone;}}")
+
+
+def css_block(family, b64, key, lock="", only=None, own_page=False):
     excl = ':not(.no-bpmf):not(.no-bpmf *):not(i[class*="fa"]):not(.material-icons):not(.material-symbols-outlined):not(svg *)'
     if only:
         scope = f"html:not(.zy-off) :is({only}),html:not(.zy-off) :is({only}) *{excl}"
@@ -528,6 +533,7 @@ def css_block(family, b64, key, lock="", only=None):
 html.zy-off body,html.zy-off body *:not(i[class*="fa"]):not(.material-icons):not(.material-symbols-outlined){{font-family:{FALLBACK}!important;}}
 #zy-toggle{{position:fixed;right:12px;bottom:12px;z-index:99999;padding:8px 14px;border:2px solid #4a7;border-radius:20px;background:#fff;color:#264;font-size:16px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.15);font-family:{FALLBACK}!important;}}
 @media print{{#zy-toggle{{display:none!important;}}}}
+{"" if own_page else PRINT_CSS}
 </style>
 <meta name="zhuyin-font" content="{key}">
 <meta name="zhuyin-lock" content="{lock}">{'<meta name="zhuyin-online" content="1">' if not b64 else ''}
@@ -777,6 +783,11 @@ document.getElementById('code').onclick=()=>{const c=D.items.map((x,i)=>cur[i]!=
 </script></body></html>"""
 
 
+def common_chars():
+    """Big5 常用字 5401 字：可修改的網頁要多放這些字，新打的字才有注音。"""
+    return "".join(bytes([h, l]).decode("cp950", "ignore") for h in range(0xA4, 0xC7) for l in (*range(0x40, 0x7F), *range(0xA1, 0xFF)))
+
+
 def build_html(src, out_path, key, font_file=None, toggle=True, fixes=None, auto=True, quiet=False, sandhi=True, extra_lock=None, only=None, online=None):
     zf = ZhuyinFont(font_path(key, font_file))
     py = Poyin(sandhi, zf)
@@ -818,10 +829,10 @@ def build_html(src, out_path, key, font_file=None, toggle=True, fixes=None, auto
     if online:
         fontbytes, b64 = b"", None
     else:
-        fontbytes = subset_font(zf.path, body, "woff2")
+        fontbytes = subset_font(zf.path, body + (common_chars() if '<meta name="zhuyin-extra" content="common">' in body else ""), "woff2")
         b64 = base64.b64encode(fontbytes).decode()
     lock = [str(n) for n, u in enumerate(text_units) if u.get("lock") and not u.get("vs")]
-    final = inject(body, css_block(zf.css_family, b64, key, ",".join(lock), only), "head")
+    final = inject(body, css_block(zf.css_family, b64, key, ",".join(lock), only, "@page" in body), "head")
     if key in CREDIT:
         final = inject(final, credit_block(key), "body")
     if toggle:
