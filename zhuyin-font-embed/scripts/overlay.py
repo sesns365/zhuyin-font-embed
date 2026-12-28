@@ -221,8 +221,11 @@ const bar=D.createElement('div');bar.id='zy-bar';bar.className='no-bpmf';D.body.
 const pop=D.createElement('div');pop.id='zy-pop';D.body.append(pop);
 function btn(t,f,h){const b=D.createElement('button');b.type='button';b.textContent=t;b.title=h||'';b.onmousedown=e=>e.preventDefault();b.onclick=f;bar.append(b);return b;}
 const ed=btn('修改文字',()=>mode(!on),'開啟後可直接改字；點破音字可以換讀音');
-btn('字大',()=>size(1.08));btn('字小',()=>size(1/1.08));
-btn('←',()=>move(-2,0));btn('→',()=>move(2,0));btn('↑',()=>move(0,-2));btn('↓',()=>move(0,2));
+function lab(t){const x=D.createElement('b');x.textContent=t;bar.append(x);}
+lab('選取的這行');btn('放大',()=>size(1),'先點一段文字，再按放大');btn('縮小',()=>size(-1),'先點一段文字，再按縮小');
+const num=D.createElement('input');num.type='number';num.min=4;num.max=200;num.step=1;num.title='字的大小，可以直接輸入數字';num.onchange=()=>{const v=parseFloat(num.value);if(v>=4&&v<=200&&need())fit(cur,v);show();};bar.append(num);
+lab('全部的字');btn('放大',()=>all(1.05),'整份的字一起放大');btn('縮小',()=>all(1/1.05),'整份的字一起縮小');
+lab('移動');btn('←',()=>move(-2,0),'選取的字往左移');btn('→',()=>move(2,0),'選取的字往右移');btn('↑',()=>move(0,-2),'選取的字往上移');btn('↓',()=>move(0,2),'選取的字往下移');
 btn('新增文字',()=>{mode(true);const pg=[...D.querySelectorAll('.pg')].find(p=>p.getBoundingClientRect().bottom>150)||D.querySelector('.pg');
  const s=D.createElement('span');s.className='t';s.textContent='新文字';s.style.cssText='left:40pt;top:40pt;font-size:16pt';s.contentEditable='true';pg.append(s);pick(s);});
 btn('刪除這段',()=>{if(cur){cur.remove();cur=null;}});
@@ -234,9 +237,12 @@ const tip=D.createElement('span');bar.append(tip);
 function say(t){tip.textContent=t;}
 function mode(v){on=v;D.body.classList.toggle('zy-edit',v);D.querySelectorAll('.t').forEach(s=>{if(v)s.contentEditable='true';else s.removeAttribute('contenteditable');});
  ed.textContent=v?'完成修改':'修改文字';if(!v)pick(null);pop.style.display='none';say(v?'點文字可以改字，點破音字會出現讀音選單。':'');}
-function pick(s){D.querySelectorAll('.zy-cur').forEach(x=>x.classList.remove('zy-cur'));cur=s;if(s)s.classList.add('zy-cur');}
+function show(){num.value=cur?Math.round(parseFloat(cur.style.fontSize)*10)/10:'';}
+function fit(s,v){const f=parseFloat(s.style.fontSize);s.style.top=(parseFloat(s.style.top)-(v-f)*0.7).toFixed(2)+'pt';s.style.fontSize=v.toFixed(2)+'pt';}
+function all(k){D.querySelectorAll('.pg .t').forEach(s=>fit(s,parseFloat(s.style.fontSize)*k));show();}
+function pick(s){D.querySelectorAll('.zy-cur').forEach(x=>x.classList.remove('zy-cur'));cur=s;if(s)s.classList.add('zy-cur');show();}
 function need(){if(!cur)say('請先按「修改文字」，再點要調整的那一段。');return cur;}
-function size(k){if(need())cur.style.fontSize=(parseFloat(cur.style.fontSize)*k).toFixed(2)+'pt';}
+function size(d){if(need()){fit(cur,Math.max(4,parseFloat(cur.style.fontSize)+d));show();}}
 function move(x,y){if(need()){cur.style.left=(parseFloat(cur.style.left)+x)+'pt';cur.style.top=(parseFloat(cur.style.top)+y)+'pt';}}
 function isVS(s,i){const c=s.codePointAt(i);return c>=VS&&c<VS+16;}
 D.addEventListener('click',e=>{if(pop.contains(e.target)||bar.contains(e.target))return;pop.style.display='none';if(!on)return;
@@ -276,6 +282,7 @@ body{margin:0;background:#ddd}
 .zy-edit .t{outline:1px dashed #6a9;cursor:text}.zy-edit .t.zy-cur{outline:2px solid #e66;background:rgba(255,250,200,.6)}
 #zy-bar{position:sticky;top:0;z-index:99;background:#264;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:#fff;font:15px sans-serif}
 #zy-bar button{font:15px sans-serif;padding:6px 10px;border:0;border-radius:6px;background:#fff;color:#264;cursor:pointer}
+#zy-bar b{font-weight:400;margin-left:10px}#zy-bar input{font:15px sans-serif;width:58px;padding:5px;border:0;border-radius:6px}
 #zy-pop{position:fixed;display:none;z-index:100;background:#fff;border:2px solid #264;border-radius:8px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #zy-pop button{margin:3px;padding:4px 8px;border:1px solid #bbb;border-radius:6px;background:#fff;cursor:pointer}
 #zy-pop button.on{border-color:#e66;background:#fee}
