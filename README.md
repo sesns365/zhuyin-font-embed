@@ -168,6 +168,8 @@ pip install pypdfium2 pillow rapidocr onnxruntime          # PDF、圖片才需�
 
 ## 授權與致謝
 
+本工具的授權只涵蓋程式和字型，不包含您拿來加注音的內容。課本、習作、市售教材的著作權屬於原出版社或作者，加上注音後要公開分享前，請先取得同意。
+
 - 程式與補充詞庫：MIT License，特工365。
 - 注音字型：[bpmfvs 專案](https://github.com/ButTaiwan/bpmfvs)（But Ko）、[秋茄](https://github.com/jeffreyxuan/toneoz-font-tsuipita)（ToneOZ，改作自隨峰體），SIL Open Font License 1.1；[澳聲通庫楷](https://github.com/jeffreyxuan/toneoz-font-zhuyin)（ToneOZ），漢字來自[國家發展委員會全字庫](https://www.cns11643.gov.tw)，政府資料開放授權，成品頁尾會自動註明來源。本 repo 不含字型檔，執行時才從官方位置下載。
 - 破音字詞庫 `poyin_db.json`：取自 [bpmfvs](https://github.com/ButTaiwan/bpmfvs)（Copyright 2020 But Ko），Apache License 2.0，見 `zhuyin-font-embed/data/BPMFVS_NOTICE.txt`。

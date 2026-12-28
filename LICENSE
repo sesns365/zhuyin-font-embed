@@ -25,4 +25,8 @@ Third-party components:
 - zhuyin-font-embed/data/poyin_db.json: from bpmfvs (https://github.com/ButTaiwan/bpmfvs),
   Copyright 2020 But Ko, Apache License 2.0. See zhuyin-font-embed/data/BPMFVS_NOTICE.txt
   and zhuyin-font-embed/data/BPMFVS_LICENSE-Apache-2.0.txt.
-- Fonts (not included): Bpmf Zihi Kai Std / Bpmf Huninn / Bpmf Iansui, SIL Open Font License 1.1.
+- Reading tables (data/readings.json, data/all_readings.json): derived from the bpmfvs fonts and specification above.
+- Fonts (not included in this repository, downloaded from their official sources at run time):
+  bpmfvs fonts and ToneOZ Tsuipita: SIL Open Font License 1.1;
+  ToneOZ Zhuyin Kai: CNS11643 glyphs, Open Government Data License 1.0 (attribution required).
+  Per-font sources and terms: zhuyin-font-embed/references/fonts.md
