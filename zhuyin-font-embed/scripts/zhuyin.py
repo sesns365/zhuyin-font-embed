@@ -769,7 +769,8 @@ main{max-width:900px;margin:16px auto;padding:0 16px}
 .blk{font-family:'ZY',serif;font-size:30px;line-height:2.1;background:#fff;padding:10px 16px;margin:0 0 10px;border-radius:8px;white-space:pre-wrap;word-break:break-all}
 .p{cursor:pointer;border-radius:4px;border-bottom:2px dotted #bbb}
 .p.n{background:#fff3b0;border-bottom-color:#e0a800}.p.r{background:#e3f4e7;border-bottom-color:#8c8}.p.chg{background:#cfe3ff;border-bottom-color:#48c}.p.cur{outline:3px solid #e66}
-body.onlyn .blk:not(.hasn){display:none}
+.row{position:relative}.row .blk{padding-right:110px}.one{position:absolute;right:10px;top:12px;font-size:14px;padding:6px 10px;border:1px solid #8ab;border-radius:6px;background:#f3f8ff;color:#264;cursor:pointer}
+body.onlyn .row:not(.hasn){display:none}
 #pop{position:fixed;display:none;background:#fff;border:2px solid #264;border-radius:10px;padding:8px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:9}
 #pop button{font-family:'ZY',serif;font-size:34px;margin:4px;padding:2px 8px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;min-width:62px}
 #pop button small{display:block;font-family:sans-serif;font-size:13px;color:#555}
@@ -787,9 +788,10 @@ const D=%DATA%;const SRC="%SRC%";const VS=0xE01E0;
 const cur=D.items.map(x=>x[2]);const orig=cur.slice();const ok=new Set();
 const m=document.getElementById('m'),pop=document.getElementById('pop');
 function ch(c,j){return c+(j===-1?String.fromCodePoint(VS):j?String.fromCodePoint(VS+j):'');}
-D.blocks.forEach(b=>{const d=document.createElement('div');d.className='blk';b.forEach(x=>{if(typeof x==='string'){d.appendChild(document.createTextNode(x));}else{const s=document.createElement('span');s.className='p';s.dataset.i=x[1];s.dataset.c=x[0];s.textContent=ch(x[0],cur[x[1]]);d.appendChild(s);}});m.appendChild(d);});
+D.blocks.forEach(b=>{const d=document.createElement('div');d.className='blk';b.forEach(x=>{if(typeof x==='string'){d.appendChild(document.createTextNode(x));}else{const s=document.createElement('span');s.className='p';s.dataset.i=x[1];s.dataset.c=x[0];s.textContent=ch(x[0],cur[x[1]]);d.appendChild(s);}});const r=document.createElement('div');r.className='row';const o=document.createElement('button');o.className='one';o.textContent='複製這句';o.onclick=()=>copy(d.textContent,'已複製這句，回原檔選取同一句，按 Ctrl+V 貼上');r.append(d,o);m.appendChild(r);});
+function copy(t,ok){const old=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();msg(ok);};if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>msg(ok),old);else old();}
 function paint(s){const i=+s.dataset.i;s.classList.toggle('chg',cur[i]!==orig[i]);}
-document.querySelectorAll('.p').forEach(s=>{const i=+s.dataset.i;s.classList.add(D.ok[i]);if(D.ok[i]==='n')s.closest('.blk').classList.add('hasn');paint(s);});
+document.querySelectorAll('.p').forEach(s=>{const i=+s.dataset.i;s.classList.add(D.ok[i]);if(D.ok[i]==='n')s.closest('.row').classList.add('hasn');paint(s);});
 document.getElementById('cnt').textContent=D.ok.filter(x=>x==='n').length;
 let open=null;
 m.addEventListener('click',e=>{const s=e.target.closest('.p');if(!s)return;e.stopPropagation();
@@ -806,11 +808,11 @@ function msg(t){document.getElementById('msg').textContent=t;}
 function fixed(){const bin=atob(SRC);const u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
  let s=new TextDecoder().decode(u8);const idx=D.items.map((x,i)=>i).sort((a,b)=>D.items[b][0]-D.items[a][0]);
  idx.forEach(i=>{const [o,l]=D.items[i];if(cur[i]===orig[i])return;s=s.slice(0,o)+ch('',cur[i])+s.slice(o+l);});return s;}
-if(D.nodl){document.getElementById('dl').style.display='none';document.getElementById('tip').textContent='這是 Word、PowerPoint 檔的校對頁：點字選好讀音後，按「複製修正碼給 AI」，把修正碼貼給 AI，就會產生修正後的檔案。';}
+if(D.nodl){document.getElementById('dl').style.display='none';document.getElementById('tip').textContent='這是 Word、PowerPoint 檔的校對頁：點字選好讀音後，按那一句旁邊的「複製這句」，回原檔選取同一句，貼上時選「只保留文字」；要改很多字時，按「複製修正碼給 AI」貼給 AI，一次改好。';}
 document.getElementById('dl').onclick=()=>{const b=new Blob([fixed()],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=D.file;a.click();msg('已下載：'+D.file);};
-document.getElementById('cp').onclick=()=>{const t=[...m.querySelectorAll('.blk')].map(d=>d.textContent).join('\n');navigator.clipboard.writeText(t).then(()=>msg('已複製文字'));};
+document.getElementById('cp').onclick=()=>{const t=[...m.querySelectorAll('.blk')].map(d=>d.textContent).join('\n');copy(t,'已複製文字');};
 document.getElementById('code').onclick=()=>{const c=D.items.map((x,i)=>cur[i]!==orig[i]?(i+1)+'='+cur[i]:null).filter(Boolean);
- const t=c.length?'破音字修正碼：'+c.join(' '):'沒有修改';navigator.clipboard.writeText(t).then(()=>msg(t));};
+ const t=c.length?'破音字修正碼：'+c.join(' '):'沒有修改';copy(t,t);};
 </script></body></html>"""
 
 
@@ -1201,6 +1203,7 @@ def main():
     p.add_argument("--set", action="append", help="依報告 id 改讀音（重新從原始 Word 產生）")
     p = sub.add_parser("pptx", help="PowerPoint 加注音"); p.add_argument("input"); common(p)
     p.add_argument("--set", action="append", help="依報告 id 改讀音")
+    p.add_argument("--proof", action="store_true", help="另外產生校對頁（老師要自己點字換讀音、單句複製時才加）")
     p = sub.add_parser("readings"); p.add_argument("chars"); common(p, False)
     a = ap.parse_args()
 
@@ -1236,7 +1239,9 @@ def main():
         else:
             o = a.output or os.path.splitext(a.input)[0] + "_注音." + a.cmd
         if a.cmd == "pptx":
-            from pptx_zhuyin import build as run
+            from functools import partial
+            from pptx_zhuyin import build
+            run = partial(build, proof=a.proof)
         else:
             run = docx_build
         run(a.input, o, a.font or "zihi", a.font_file, parse_sets(a.set), not a.no_sandhi)

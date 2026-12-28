@@ -345,7 +345,7 @@ def shrink_table(deck, fit, tbl, etree):
     return worst
 
 
-def build(inp, outp, key, font_file=None, fixes=None, sandhi=True):
+def build(inp, outp, key, font_file=None, fixes=None, sandhi=True, proof=False):
     from lxml import etree
     parser = etree.XMLParser(remove_blank_text=False, resolve_entities=False, no_network=True)
     zf = z.ZhuyinFont(z.font_path(key, font_file))
@@ -447,10 +447,12 @@ def build(inp, outp, key, font_file=None, fixes=None, sandhi=True):
             zo.writestr(n, files[n])
     base = os.path.splitext(outp)[0]
     need = z.write_report(base, units, items, zf, 0)
-    z.docx_proof(base, units, items, zf, py, "".join(t.text for t, _ in by_t.values()))
+    if proof:
+        z.docx_proof(base, units, items, zf, py, "".join(t.text for t, _ in by_t.values()))
     z.out(f"完成：{outp}（字型 {z.FONTS[key][1]}，內嵌 {len(ttf) // 1024} KB）")
     z.out(f"破音字 {len(items)} 個，需 AI 判斷 {len(need)} 個 → {z.check_path(base, '_破音字報告.md')}")
-    z.out(f"校對頁：{z.check_path(base, '_破音字校對.html')}")
+    if proof:
+        z.out(f"校對頁：{z.check_path(base, '_破音字校對.html')}")
     if small:
         z.out("這些投影片的字縮得比較小，請看一下版面，字太多時建議分成兩張：" + "、".join(f"第 {i} 張（{k:.0%}）" for i, k in sorted(small.items())))
     if any(re.match(r"ppt/(diagrams/data|charts/chart)", n) for n in files):
