@@ -113,6 +113,24 @@ PDF、圖片做成的網頁上方有工具列：改字、點破音字換讀音�
 安裝這個 skill：https://github.com/sesns365/zhuyin-font-embed 。請依序完成，每一步確認成功再往下：①檢查電腦有沒有 Python 3 和 Git（python --version、git --version），沒有就幫我裝（Windows 用 winget install Python.Python.3.12、winget install Git.Git；Mac 用 brew install python git），裝好後重開終端機確認。②下載 repo，把裡面的 zhuyin-font-embed 資料夾複製到你讀取 skill 的位置：Claude Code 是 ~/.claude/skills/，Codex 和 Antigravity 是 ~/.agents/skills/（Antigravity IDE 讀不到時改放 ~/.gemini/config/skills/）；已有舊版就整個換新。③執行 pip install fonttools brotli lxml pypdfium2 pillow rapidocr onnxruntime。④讀完 SKILL.md，執行 scripts/repair.py --help 確認程式能跑，再告訴我裝在哪裡。之後我說「加注音」「修訂破音字」或給你 PDF、圖片時，照 SKILL.md 用 scripts 裡的程式處理，不要自己重做檔案。
 ```
 
+**Codex 顯示「無法連線」或「沒有寫入權限」時：** 這是 Codex 的安全限制，不是安裝失敗。在 Windows 的 PowerShell 貼上這段，會下載最新版、換掉舊版、裝好套件並先下載預設字型（更新時也用這段）：
+
+```powershell
+$t = "$env:TEMP\zhuyin-install"
+$s = "$HOME\.agents\skills"
+if (Test-Path $t) { Remove-Item $t -Recurse -Force }
+git clone --depth 1 https://github.com/sesns365/zhuyin-font-embed.git $t
+if (Test-Path "$t\zhuyin-font-embed\SKILL.md") {
+  New-Item $s -ItemType Directory -Force | Out-Null
+  if (Test-Path "$s\zhuyin-font-embed") { Remove-Item "$s\zhuyin-font-embed" -Recurse -Force }
+  Copy-Item "$t\zhuyin-font-embed" $s -Recurse
+  python -m pip install fonttools brotli lxml pypdfium2 pillow rapidocr onnxruntime
+  python "$s\zhuyin-font-embed\scripts\zhuyin.py" readings 長
+}
+```
+
+最後出現「長 0=ㄔㄤˊ 1=ㄓㄤˇ 2=ㄓㄤˋ」就完成了。
+
 自己安裝：
 
 | 工具 | 把 `zhuyin-font-embed` 資料夾放到 |
