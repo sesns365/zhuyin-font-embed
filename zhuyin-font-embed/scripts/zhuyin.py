@@ -12,6 +12,7 @@
   python zhuyin.py merge 已輸出.html 校對後文字.txt                       # bpmfvs / toneoz 修正後回填
   python zhuyin.py export 已輸出.html [-o 文字.txt]                       # 匯出純文字，可貼到 bpmfvs
   python zhuyin.py pdf   已輸出.html [-o 輸出.pdf]
+  python zhuyin.py clean 成品所在資料夾                                  # 交付前刪掉報告和辨識工作檔
   python zhuyin.py docx  輸入.docx [-o 輸出.docx] [--font zihi]
   python zhuyin.py readings 長行和 [--font zihi]                            # 查某字有哪些讀音
 
@@ -630,6 +631,28 @@ def check_path(base, suffix):
     return os.path.join(d, os.path.basename(base) + suffix)
 
 
+def clean(target):
+    """交付前收尾：刪掉「破音字檢查」裡只有 AI 會用到的報告和辨識工作檔，留下校對頁。"""
+    d = target if os.path.isdir(target) else os.path.dirname(os.path.abspath(target))
+    if os.path.basename(os.path.abspath(d)) != CHECK_DIR:
+        d = os.path.join(d, CHECK_DIR)
+    if not os.path.isdir(d):
+        return out("沒有需要清理的檔案。")
+    n = 0
+    for name in os.listdir(d):
+        p = os.path.join(d, name)
+        if name.endswith("_報告.md") or name.endswith(("_破音字報告.md", "_破音字報告.json")):
+            os.remove(p)
+            n += 1
+        elif name.endswith("_注音工作檔") and os.path.isfile(os.path.join(p, "文字.json")):
+            shutil.rmtree(p)
+            n += 1
+    left = os.listdir(d)
+    if not left:
+        os.rmdir(d)
+    out(f"已清理 {n} 項。" + (f"「{CHECK_DIR}」留下：{'、'.join(sorted(left))}" if left else ""))
+
+
 def write_report(path_base, units, items, zf, script_hanzi):
     rows = []
     for it in items:
@@ -1172,6 +1195,7 @@ def main():
     p.add_argument("--set", action="append", help="id=讀音編號，可多個，例如 --set 12=2 --set 30=1 或 --set \"12=2 30=1\"")
     p = sub.add_parser("merge"); p.add_argument("input"); p.add_argument("textfile"); common(p)
     p = sub.add_parser("export"); p.add_argument("input"); p.add_argument("-o", "--output")
+    p = sub.add_parser("clean", help="交付前刪掉報告和辨識工作檔"); p.add_argument("input", help="成品檔案或所在資料夾")
     p = sub.add_parser("pdf"); p.add_argument("input"); p.add_argument("-o", "--output")
     p = sub.add_parser("docx"); p.add_argument("input"); common(p)
     p.add_argument("--set", action="append", help="依報告 id 改讀音（重新從原始 Word 產生）")
@@ -1197,6 +1221,9 @@ def main():
         out(f"完成：{o}（可貼到 https://buttaiwan.github.io/bpmfvs/ 校對，改好後用 merge 回填）")
         return
 
+    if a.cmd == "clean":
+        clean(a.input)
+        return
     if a.cmd == "pdf":
         to_pdf(a.input, a.output or os.path.splitext(a.input)[0] + ".pdf")
         return
