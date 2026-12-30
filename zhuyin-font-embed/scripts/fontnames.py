@@ -242,6 +242,36 @@ def fit_office(files, forced=None):
     return new, done, sorted(missing)
 
 
+def other_version(name):
+    """同一套字型另一個版本的中文名稱。只有一個版本的回傳 None。
+    Windows Word 實測（2026-12-30）：字型表寫上這個備用名稱（w:altName），電腦只裝另一版也能顯示。"""
+    bare = name.lstrip("@")
+    k = key_of(bare)
+    if not k or len(VARIANTS[k]) < 2:
+        return None
+    others = [n for pair in VARIANTS[k] if bare not in pair for n in pair]
+    if not others:     # 少了 ㄅ／Regular 等不完整的名稱：用下載版以外的那一版
+        others = [n for pair in VARIANTS[k][1:] for n in pair]
+    return pick_same_script("ㄅ", others)     # 實測用的是中文名
+
+
+def add_alt_names(files):
+    """Word 字型表裡的注音字型，沒有備用名稱的補上另一版的名稱。回傳 {"word/fontTable.xml": 新 xml} 或 {}。"""
+    ft = files.get("word/fontTable.xml")
+    if not ft:
+        return {}
+    src = ft.decode("utf-8") if isinstance(ft, bytes) else ft
+
+    def one(m):
+        head, name, body = m.group(1), m.group(2), m.group(3)
+        alt = other_version(name)
+        if not alt or "<w:altName" in body:
+            return m.group(0)
+        return head + '<w:altName w:val="%s"/>' % alt + body + "</w:font>"
+    out = re.sub(r'(<w:font\b[^>]*\bw:name="([^"]+)"[^>/]*>)(.*?)</w:font>', one, src, flags=re.S)
+    return {"word/fontTable.xml": out} if out != src else {}
+
+
 def main():
     if "--all" in sys.argv:
         for k, vs in VARIANTS.items():

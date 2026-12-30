@@ -1059,9 +1059,11 @@ def docx_build(inp, outp, key, font_file=None, fixes=None, sandhi=True, proof=Fa
             ft.remove(f)
     fe = etree.SubElement(ft, q("font"))
     fe.set(q("name"), fam)
-    alt = [n for n in zf.names if n != fam]     # 同一個字型檔的另一種語言名稱（Word 自己存檔也這樣寫）
+    import fontnames
+    # 備用名稱：同一套字型另一個版本的名稱（Google 版／GitHub 版），對方電腦只裝另一版也能顯示（Windows Word 已實測）
+    alt = fontnames.other_version(fam) or next((n for n in zf.names if n != fam), None)
     if alt:
-        etree.SubElement(fe, q("altName")).set(q("val"), alt[0])
+        etree.SubElement(fe, q("altName")).set(q("val"), alt)
     for tag, val in (("charset", "88"), ("family", "auto"), ("pitch", "variable")):
         x = etree.SubElement(fe, q(tag))
         x.set(q("val"), val)

@@ -55,6 +55,7 @@
 - `python scripts/fontnames.py` 會列出這台電腦裝了哪一版、Word 裡叫什麼。
 - `repair.py`（Word、PowerPoint）會自動把對不到的名稱改成這台電腦裝的那一版；沒內嵌字型的檔案才會改，已內嵌的保留原名。
 - `zhuyin.py docx／pptx`：電腦已裝字型時，直接用裝好的那一版內嵌，名稱和電腦一致；沒裝才下載 Google 版。
+- Word 備用名稱（fontTable 的 `w:altName`）：字型表寫上另一版的中文名稱，對方電腦只裝另一版也能顯示。2026-12-30 Windows Word 實測有效（名稱寫 Google 版英文名、備用名稱寫 GitHub 版中文名，電腦只裝 GitHub 版，有注音）。`zhuyin.py docx`、`repair.py` 的 Word 檔都會自動補上；PowerPoint 沒有這個設定。
 
 ### 授權依據（2026-12-28 查證）
 

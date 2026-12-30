@@ -582,7 +582,10 @@ def main():
     if missing:
         doc.notes.append("這台電腦沒有安裝：" + "、".join(missing) + "。在老師的電腦上執行才能檢查名稱；"
                          "老師電腦的版本名稱不同時，用 --font-name 指定（名稱對照見 references/fonts.md）")
-    if not items and not renamed:
+    alt_new = fontnames.add_alt_names(files) if ext == ".docx" and not a.keep_font_names else {}
+    if alt_new:
+        doc.notes.append("Word 字型表補上另一版字型的備用名稱，對方電腦只裝 Google 版或 GitHub 版都能顯示注音")
+    if not items and not renamed and not alt_new:
         raise SystemExit("\n".join(doc.notes) + "\n沒有找到帶注音的破音字。原檔若還沒有注音，請改用 zhuyin.py 加注音；PDF、圖片請用 overlay.py。")
     edits = make_edits(doc, items) if items else {}
     new = {p: apply(doc.src[p], e) for p, e in edits.items()}
@@ -607,9 +610,11 @@ def main():
         marked = (k, left)
     elif a.mark and not a.list:
         print("--mark 只支援 Word、PowerPoint；這個檔案請看報告。")
-    if renamed and not a.list:
+    if (renamed or alt_new) and not a.list:
         cur = {p: new[p].encode("utf-8") if p in new else b for p, b in files.items()}
         new.update(fit(cur)[0])
+        cur.update({p: v.encode("utf-8") for p, v in new.items()})
+        new.update(fontnames.add_alt_names(cur) if ext == ".docx" else {})
     d = os.path.join(os.path.dirname(out), "破音字檢查")      # 報告集中放在成品旁邊的資料夾
     os.makedirs(d, exist_ok=True)
     rep = os.path.join(d, os.path.splitext(os.path.basename(out))[0] + "_報告.md")
@@ -622,7 +627,7 @@ def main():
         else:
             with open(out, "wb") as f:
                 f.write(new.get("", src).encode(enc, "xmlcharrefreplace"))
-        print(f"完成：{out}（已改 {n} 個讀音" + ("、字型名稱" if renamed else "") + "，其餘內容比對後與原檔相同）")
+        print(f"完成：{out}（已改 {n} 個讀音" + ("、字型名稱" if renamed or alt_new else "") + "，其餘內容比對後與原檔相同）")
         if marked:
             print(f"用註解標出 {marked[0]} 個要手動改的字" + (f"；另有 {marked[1]} 個所在位置不能加註解，請看報告" if marked[1] else ""))
     print(f"需 AI 判斷 {need} 個，不能自動改 {bad} 個 → {rep}")
