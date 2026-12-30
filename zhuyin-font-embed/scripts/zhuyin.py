@@ -98,9 +98,17 @@ def font_cache_dir():
     return d
 
 
-def font_path(key, font_file=None):
+def font_path(key, font_file=None, local=False):
+    """local=True（Word、PowerPoint）：這台電腦已裝這套字型時，用裝好的那一版，
+    檔案裡的字型名稱才會和電腦裡的一樣（Google 版和 GitHub 版名稱不同，見 fontnames.py）。"""
     if font_file:
         return font_file
+    if local:
+        import fontnames
+        inst = fontnames.installed().get(key)
+        if inst and inst["path"].lower().endswith(".ttf") and os.path.getsize(inst["path"]) > 100000:
+            out(f"使用這台電腦已安裝的「{FONTS[key][1]}」（Word 名稱：{'／'.join(inst['names'])}）")
+            return inst["path"]
     name, zh, url = FONTS[key]
     url, _, member = url.partition("#")
     p = os.path.join(font_cache_dir(), member or os.path.basename(url))
@@ -179,6 +187,7 @@ class ZhuyinFont:
                 for cp, g in lst:
                     self.uvs[(cp, sel)] = g or self.cmap.get(cp)
         self.family = self.tt["name"].getDebugName(1)
+        self.names = [r.toUnicode() for r in self.tt["name"].names if r.platformID == 3 and r.nameID == 1]
         self.css_family = RENAME.get(self.family, self.family)
         self._cache = {}
 
@@ -942,7 +951,7 @@ def is_cjk(s):
 
 def docx_build(inp, outp, key, font_file=None, fixes=None, sandhi=True, proof=False):
     from lxml import etree
-    zf = ZhuyinFont(font_path(key, font_file))
+    zf = ZhuyinFont(font_path(key, font_file, local=True))
     py = Poyin(sandhi, zf)
     fam = zf.family
     zin = zipfile.ZipFile(inp)
@@ -1050,6 +1059,9 @@ def docx_build(inp, outp, key, font_file=None, fixes=None, sandhi=True, proof=Fa
             ft.remove(f)
     fe = etree.SubElement(ft, q("font"))
     fe.set(q("name"), fam)
+    alt = [n for n in zf.names if n != fam]     # 同一個字型檔的另一種語言名稱（Word 自己存檔也這樣寫）
+    if alt:
+        etree.SubElement(fe, q("altName")).set(q("val"), alt[0])
     for tag, val in (("charset", "88"), ("family", "auto"), ("pitch", "variable")):
         x = etree.SubElement(fe, q(tag))
         x.set(q("val"), val)

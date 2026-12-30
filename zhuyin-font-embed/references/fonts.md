@@ -26,6 +26,36 @@
 
 讀音編號全部相同，換字型讀音不會跑掉。三套澳聲通／秋茄系列缺少約 40～60 個罕用字的第二、三讀音（例如「堵」的ㄓㄜˇ），遇到會改標第一個讀音。
 
+### Word／PowerPoint 裡的字型名稱（2026-12-30 逐檔讀出）
+
+同一套字型從不同地方下載，名稱可能不一樣。檔案裡寫的名稱和電腦裝的不同時，Word 找不到字型，會改用標楷體等其他字型顯示，注音就不見了。中文版 Word 通常顯示中文名，兩種都認得。
+
+| 字型 | Google Fonts 版 | bpmfvs GitHub 版（v1.500） |
+|---|---|---|
+| 字嗨注音標楷 | ㄅ字嗨注音標楷／Bpmf Zihi Kai Std | ㄅ字嗨注音標楷 Regular／Bpmf Zihi KaiStd Regular |
+| 芫荽注音 | ㄅ注音芫荽／Bpmf Iansui | ㄅ注音芫荽 Regular／Bpmf Iansui Regular |
+| 粉圓注音 | ㄅ注音粉圓／Bpmf Huninn | ㄅ注音粉圓 Regular／Bpmf Huninn Regular |
+| 字嗨注音黑體 | （沒有） | ㄅ字嗨注音黑體 Regular／Bpmf Zihi Sans Regular |
+| 字嗨注音宋體 | （沒有） | ㄅ字嗨注音宋體 Regular／Bpmf Zihi Serif Regular |
+| 源泉注音圓體 | （沒有） | ㄅ源泉注音圓體 R／Bpmf GenSen Rounded R |
+| 源石注音黑體 | （沒有） | ㄅ源石注音黑體 R／Bpmf GenSeki Gothic R |
+| 源樣注音黑體 | （沒有） | ㄅ源樣注音黑體 R／Bpmf GenYo Gothic R |
+| 源樣注音明體 | （沒有） | ㄅ源樣注音明體 R／Bpmf GenYo Min R |
+| 源流注音明體 | （沒有） | ㄅ源流注音明體 R／Bpmf GenRyu Min R |
+| 源雲注音明體 | （沒有） | ㄅ源雲注音明體 R／Bpmf GenWan Min R |
+| 字嗨注音加框 | （沒有） | ㄅ字嗨注音加框 R／Bpmf Zihi Box R |
+| 字嗨注音而已 | （沒有） | ㄅ字嗨注音而已 R／Bpmf Zihi Only R |
+| 澳聲通注音庫楷 | （沒有） | ㄅ澳聲通注音庫楷-繁／ToneOZ-Zhuyin-Kai-Traditional（ToneOZ GitHub） |
+| 澳聲通大注音庫楷 | （沒有） | ㄅ澳聲通大注音庫楷-繁／ToneOZ-ZhuyinW-Kai-Traditional（ToneOZ GitHub） |
+| 曉聲通秋茄注音 | （沒有） | ㄅ曉聲通注音秋茄／ToneOZ-Zhuyin-Tsuipita-TC（ToneOZ GitHub） |
+| 曉聲通秋茄雙拼 | （沒有） | 曉聲通雙拼秋茄-繁／ToneOZ-YinPZ-Tsuipita-TC（ToneOZ GitHub） |
+
+- 標楷的英文名連空格都不同：`Kai Std`（Google）和 `KaiStd Regular`（GitHub）。
+- 源字系列、字嗨黑體／宋體另有粗細版本（B、L、Bold…），名稱最後一個字不同；本工具用的是 R／Regular。
+- `python scripts/fontnames.py` 會列出這台電腦裝了哪一版、Word 裡叫什麼。
+- `repair.py`（Word、PowerPoint）會自動把對不到的名稱改成這台電腦裝的那一版；沒內嵌字型的檔案才會改，已內嵌的保留原名。
+- `zhuyin.py docx／pptx`：電腦已裝字型時，直接用裝好的那一版內嵌，名稱和電腦一致；沒裝才下載 Google 版。
+
 ### 授權依據（2026-12-28 查證）
 
 - 字嗨、源泉、源石、源樣、源流、源雲、注音加框、注音而已：[bpmfvs v1.500](https://github.com/ButTaiwan/bpmfvs/releases/tag/v1.500)，SIL OFL 1.1，可改作、內嵌、商用，不可單獨販售字型檔。字嗨注音黑體、宋體保留「字嗨／Zihi」名稱，抽字後程式會自動改名（ZY Sans TC、ZY Serif TC）。

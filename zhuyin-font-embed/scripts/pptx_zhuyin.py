@@ -348,7 +348,7 @@ def shrink_table(deck, fit, tbl, etree):
 def build(inp, outp, key, font_file=None, fixes=None, sandhi=True, proof=False):
     from lxml import etree
     parser = etree.XMLParser(remove_blank_text=False, resolve_entities=False, no_network=True)
-    zf = z.ZhuyinFont(z.font_path(key, font_file))
+    zf = z.ZhuyinFont(z.font_path(key, font_file, local=True))
     py, fam, fit = z.Poyin(sandhi, zf), zf.family, Fit(zf)
     with zipfile.ZipFile(inp) as zi:
         infos = zi.infolist()

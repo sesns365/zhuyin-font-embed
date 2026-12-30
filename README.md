@@ -76,6 +76,14 @@ PDF、圖片做成的網頁上方有工具列：改字、點破音字換讀音�
 
 其他可搭配的免費中文字型見 [references/fonts.md](zhuyin-font-embed/references/fonts.md)。
 
+### Word 裡注音不見、變回標楷體？
+
+同一套注音字型，從 Google Fonts 和 GitHub 下載的版本，在 Word 裡的名稱不一樣，例如「ㄅ字嗨注音標楷」和「ㄅ字嗨注音標楷 Regular」。檔案寫的名稱和電腦裝的不同，Word 就找不到字型。
+
+- 修訂破音字時，小幫手會自動把名稱改成你電腦裝的那一版，並在回覆裡告訴你。
+- 自己在 Word 換字型時，請從字型選單直接點，不要手打名稱。
+- 17 套字型兩種版本的名稱對照見 [references/fonts.md](zhuyin-font-embed/references/fonts.md#wordpowerpoint-裡的字型名稱2026-12-30-逐檔讀出)。
+
 ## 怎麼用
 
 裝好 skill 之後，話裡提到「注音」就會自動啟動，例如：

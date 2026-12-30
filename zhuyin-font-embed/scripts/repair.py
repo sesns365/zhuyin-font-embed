@@ -27,6 +27,7 @@ import zipfile
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fontnames  # noqa: E402
 from zhuyin import DATA, Poyin, SKIP_TAGS, BLOCK_TAGS, VS_ALL, VS_BASE, TOKEN_RE, context, di_adverb, parse_sets, vs_char, split_units  # noqa: E402
 
 IVS_FONT = re.compile(r"(?:ZY |Bpmf|ㄅ|字嗨注音|澳聲通|曉聲通|ToneOZ-(?:Zhuyin|YinPZ|Pinyin))", re.I)
@@ -536,6 +537,9 @@ def main():
     ap.add_argument("--list", action="store_true", help="只產生報告")
     ap.add_argument("--mark", action="store_true", help="（Word、PowerPoint）不能自動改的字，加註解標出正確讀音")
     ap.add_argument("--no-sandhi", action="store_true", help="不檢查「一」「不」的變調")
+    ap.add_argument("--font-name", action="append", help="（Word、PowerPoint）把同一套注音字型的名稱都改成這個，例如 \"ㄅ字嗨注音標楷 Regular\"；"
+                    "沒指定時，自動改成這台電腦裝的那一版")
+    ap.add_argument("--keep-font-names", action="store_true", help="不改字型名稱")
     a = ap.parse_args()
     ext = os.path.splitext(a.input)[1].lower()
     if ext not in (".docx", ".pptx", ".html", ".htm"):
@@ -570,9 +574,17 @@ def main():
             plain[u.get("font") or "（沒有指定）"] = plain.get(u.get("font") or "（沒有指定）", 0) + 1
     if plain:
         doc.notes.append("這些字型的字看不出有注音，沒有檢查：" + "、".join(f"{k}（{v} 字）" for k, v in sorted(plain.items(), key=lambda x: -x[1])[:6]))
-    if not items:
+    fit = lambda fs: fontnames.fit_office(fs, a.font_name) if ext in (".docx", ".pptx") and not a.keep_font_names else ({}, {}, [])
+    _, renamed, missing = fit(files if ext in (".docx", ".pptx") else {})
+    if renamed:
+        doc.notes.append(("字型名稱已依 --font-name 改名：" if a.font_name else "字型名稱和這台電腦裝的版本不同，Word／PowerPoint 會對不到而改用別的字型，已改名：") +
+                         "、".join(f"{k} → {v}" for k, v in renamed.items()) + "（只改名稱，字型本身一樣）")
+    if missing:
+        doc.notes.append("這台電腦沒有安裝：" + "、".join(missing) + "。在老師的電腦上執行才能檢查名稱；"
+                         "老師電腦的版本名稱不同時，用 --font-name 指定（名稱對照見 references/fonts.md）")
+    if not items and not renamed:
         raise SystemExit("\n".join(doc.notes) + "\n沒有找到帶注音的破音字。原檔若還沒有注音，請改用 zhuyin.py 加注音；PDF、圖片請用 overlay.py。")
-    edits = make_edits(doc, items)
+    edits = make_edits(doc, items) if items else {}
     new = {p: apply(doc.src[p], e) for p, e in edits.items()}
     for p in new:
         if not same_except_readings(doc.src[p], new[p], edits[p]):
@@ -595,6 +607,9 @@ def main():
         marked = (k, left)
     elif a.mark and not a.list:
         print("--mark 只支援 Word、PowerPoint；這個檔案請看報告。")
+    if renamed and not a.list:
+        cur = {p: new[p].encode("utf-8") if p in new else b for p, b in files.items()}
+        new.update(fit(cur)[0])
     d = os.path.join(os.path.dirname(out), "破音字檢查")      # 報告集中放在成品旁邊的資料夾
     os.makedirs(d, exist_ok=True)
     rep = os.path.join(d, os.path.splitext(os.path.basename(out))[0] + "_報告.md")
@@ -607,7 +622,7 @@ def main():
         else:
             with open(out, "wb") as f:
                 f.write(new.get("", src).encode(enc, "xmlcharrefreplace"))
-        print(f"完成：{out}（已改 {n} 個讀音，其餘內容比對後與原檔相同）")
+        print(f"完成：{out}（已改 {n} 個讀音" + ("、字型名稱" if renamed else "") + "，其餘內容比對後與原檔相同）")
         if marked:
             print(f"用註解標出 {marked[0]} 個要手動改的字" + (f"；另有 {marked[1]} 個所在位置不能加註解，請看報告" if marked[1] else ""))
     print(f"需 AI 判斷 {need} 個，不能自動改 {bad} 個 → {rep}")
