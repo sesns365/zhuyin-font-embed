@@ -288,12 +288,14 @@ class Poyin:
         self.extra = {}
         self.amb = set()
         self.disabled = {}
+        self.default = {}
         p = os.path.join(DATA, "extra_phrases.json")
         if os.path.exists(p):
             with open(p, encoding="utf-8") as f:
                 ex = json.load(f)
             self.amb = set(ex.get("_ambiguous", ""))
             self.disabled = {c: set(v) for c, v in ex.get("_停用bpmfvs規則", {}).items()}
+            self.default = {c: j for c, j in ex.get("_預設讀音", {}).items() if not c.startswith("_")}
             for ch, d in ex.items():
                 if not ch.startswith("_"):
                     self.extra[ch] = {int(k): v for k, v in d.items()}
@@ -344,6 +346,8 @@ class Poyin:
                 if best is None or score > best[0]:
                     best = (score, j, p, st, want, is_extra)
             if not best:
+                if c in self.default:     # 沒有詞語規則：用補充詞庫指定的預設讀音（例如連接詞「和」ㄏㄢˋ）
+                    u["vs"], u["src"] = self.default[c], "預設讀音（連接詞、介詞）"
                 continue
             _, j, p, st, want, is_extra = best
             src = "補充詞庫" if is_extra else "bpmfvs"
@@ -605,6 +609,8 @@ def collect_items(units, zf, py):
         vs = u.get("vs") or 0
         if u.get("pre"):
             st = "已指定"
+        elif str(u.get("src", "")).startswith("預設讀音"):
+            st = "需判斷"       # 連接詞「和」等：已先標預設讀音，AI 確認是不是詞語
         elif u.get("src") and u.get("src") != "本調":
             st = "規則"
         elif u.get("src") == "本調":
